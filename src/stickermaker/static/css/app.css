@@ -1,0 +1,233 @@
+:root {
+  --accent: #c8362d;
+  --accent-dark: #a32a22;
+  --ink: #1d232b;
+  --muted: #6b7480;
+  --line: #e2e5e9;
+  --bg: #f2f3f5;
+  --panel: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+button, select, textarea, input[type="color"] {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+button {
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: var(--accent-dark); }
+button.ghost { background: transparent; }
+button.danger { color: var(--accent); width: 100%; margin-top: 0.5rem; }
+
+select { padding: 0.4rem 0.5rem; }
+textarea { width: 100%; padding: 0.5rem; resize: vertical; }
+input[type="color"] { width: 2.6rem; height: 2.2rem; padding: 2px; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.2rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-right: auto; }
+.size-select { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 260px;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 1rem;
+  overflow-y: auto;
+}
+.panel section { padding-bottom: 1.1rem; margin-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
+.panel section:last-child { border-bottom: 0; }
+.panel section > button:not(.danger) { width: 100%; margin-top: 0.5rem; }
+
+.row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.row > button, .row > select { flex: 1; }
+.row.wrap { flex-wrap: wrap; }
+.row.wrap > button { white-space: nowrap; }
+
+.slider { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
+.slider input { flex: 1; accent-color: var(--accent); }
+.slider output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+
+.hint { font-size: 0.8rem; color: var(--muted); margin: 0.5rem 0 0; }
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 1.2rem 0.5rem;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+}
+.dropzone span { font-size: 0.85rem; color: var(--muted); }
+.dropzone:hover, .dropzone.dragging { border-color: var(--accent); background: #fdf3f2; }
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.stage.dragging { outline: 2px dashed var(--accent); outline-offset: -12px; }
+
+/* Schachbrett zeigt, was im Export transparent bleibt. */
+.canvas-wrap {
+  border-radius: 6px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #eef0f2 25%, transparent 25%),
+    linear-gradient(-45deg, #eef0f2 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef0f2 75%),
+    linear-gradient(-45deg, transparent 75%, #eef0f2 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.preview {
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: 1rem;
+  text-align: center;
+}
+
+.preview-frame {
+  height: 200px;
+  margin: 1rem 0;
+  display: grid;
+  place-items: center;
+  background: #cfd4da;
+  border-radius: 8px;
+}
+.preview-frame img { max-width: 180px; max-height: 180px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35)); }
+.preview-label { font-weight: 600; margin: 0; }
+
+/* Textform-Umschalter */
+.segmented { display: flex; margin-top: 0.7rem; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.segmented label { flex: 1; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span { display: block; padding: 0.45rem 0.2rem; text-align: center; font-size: 0.85rem; cursor: pointer; }
+.segmented label + label span { border-left: 1px solid var(--line); }
+.segmented input:checked + span { background: var(--accent); color: #fff; }
+.segmented input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+#curve-controls { margin-top: 0.3rem; }
+
+.canvas-wrap { touch-action: none; }
+
+/* Tablet: Vorschau unter die Arbeitsflaeche */
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 260px 1fr; }
+  .preview { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* Handy: alles untereinander, Arbeitsflaeche zuerst */
+@media (max-width: 720px) {
+  body { min-height: 100dvh; }
+  .topbar { flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 0.8rem; }
+  .brand { flex-basis: 100%; }
+  .size-select { flex: 1; }
+  .size-select select { flex: 1; }
+  .topbar button { flex: 1 1 auto; padding: 0.55rem 0.7rem; }
+  .layout { display: flex; flex-direction: column; }
+  .stage { order: 1; padding: 1rem 0.5rem; }
+  .panel { order: 2; border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .preview { order: 3; }
+  /* Groessere Treffflaechen fuer Finger */
+  button, select { min-height: 44px; }
+  .segmented span { padding: 0.75rem 0.2rem; }
+  .slider input { height: 32px; }
+  .dropzone span { display: none; }
+}
+
+/* Hinweisband: Instanz ist nur zum Testen gedacht */
+.test-notice {
+  padding: 0.45rem 1rem;
+  background: #fff4d6;
+  border-bottom: 1px solid #f0d58a;
+  color: #6b4e00;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+.test-notice span { font-weight: 400; margin-left: 0.4rem; }
+
+.help-link { color: var(--muted); font-weight: 600; text-decoration: none; }
+.help-link:hover { color: var(--accent); }
+
+[hidden] { display: none !important; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Randfarbe unter, Schnittlinie ueber dem Fabric-Canvas */
+.canvas-wrap { position: relative; }
+.canvas-wrap .canvas-container { position: absolute !important; inset: 0; }
+.canvas-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+#contour-fill { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3)); }
+#contour-line { fill: none; stroke: #d6007f; stroke-width: 1.5; stroke-dasharray: 6 4; }
+
+.status { min-height: 1.4em; margin: 0; color: var(--muted); text-align: center; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
+.field input:not([type]), .field input[type="number"], .field select {
+  font: inherit; color: var(--ink); min-width: 0; padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff;
+}
+.field input[type="number"] { width: 5.5rem; }
+.preview button { width: 100%; margin-top: 0.5rem; }
+.preview .field { text-align: left; }
+.preview .field input { flex: 1; }
+.preview hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
+
+.slider input { min-width: 0; }
+.slider output { white-space: nowrap; }
+.field select { flex: 1; }
+.segmented label { display: flex; }
+.segmented span { flex: 1; display: grid; place-items: center; }
+/* Arbeitsflaeche bleibt sichtbar, waehrend die lange Seitenleiste scrollt. */
+.stage { align-self: start; justify-content: flex-start; position: sticky; top: 0; }
+@media (max-width: 1100px) { .stage { position: static; } }
+
+#crop-dialog { border: 0; border-radius: 10px; padding: 1.2rem; max-width: 95vw; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+#crop-dialog::backdrop { background: rgba(20, 24, 30, 0.55); }
+#crop-canvas { display: block; margin: 0.8rem auto; touch-action: none; cursor: crosshair; }

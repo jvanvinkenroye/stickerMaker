@@ -1,0 +1,63 @@
+# Sticker-Designer
+
+Browser-Editor für Print-and-Cut-Sticker: Bild oder Text einfügen, die Schnittkontur
+entsteht automatisch. Ausgegeben werden ein A4-Druckbogen und die passende
+Schnittdatei, gedacht für den Brother ScanNCut. Aufbau und Teile des Codes stammen aus
+[buttonMaker](https://github.com/jvanvinkenroye/buttonMaker).
+
+**Demo:** <https://jvanvinkenroye.github.io/stickerMaker/>
+
+Die Bilder verlassen den Browser nicht, der Server liefert nur statische Dateien aus.
+
+## Starten
+
+```bash
+uv sync
+uv run flask --app stickermaker run          # http://127.0.0.1:5000
+```
+
+## Bedienung
+
+1. **Bild** wählen, einen **Ausschnitt** festlegen (Rechteck, Ellipse oder Freihand) und
+   bei Bedarf freistellen (Hintergrund, Zeichnung auf Papier oder
+   Foto eines Stickers mit weißem Rand), **Text** ergänzen.
+2. **Form** wählen: Kontur, eckig mit runden Ecken oder rund. Breite und Rand in mm.
+   Zerfällt die Kontur in mehrere Teile, „Lücken schließen“ erhöhen.
+3. **Druckbogen (PDF)** in Originalgröße (100 %) drucken. Die graue Linie macht die
+   Kontur für den Scanner sichtbar und lässt sich abschalten.
+4. **Schnittkonturen (SVG)** mit denselben Positionen an den Plotter geben, oder den
+   gedruckten Bogen direkt am Gerät scannen.
+
+Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als SVG.
+
+## Aufbau (`src/stickermaker/static/js/`)
+
+| Modul | Aufgabe |
+| --- | --- |
+| `crop.js` | Dialog für den Bildausschnitt |
+| `cutout.js` | Freistellen auf Pixelebene |
+| `contour.js` | Kontur aus der Pixelmaske: Distanzfeld, Isolinie, Knoten ausdünnen |
+| `sticker.js` | Schnittform, mm-Maßstab und Druckbild |
+| `sheet.js` | A4-Layout, PDF, Schnitt-SVG (absolute mm-Pfade, kein `transform`) |
+| `editor.js`, `curved-text.js` | Fabric-Arbeitsfläche, Gesten, Bogentext |
+| `export.js`, `tools.js` | Downloads, Bedienelemente |
+
+## Prüfen
+
+```bash
+uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy src tests
+npm test                                     # Geometrie, braucht nur Node
+```
+
+## Veröffentlichen
+
+Jeder Push auf `main` läuft durch `.github/workflows/ci.yml`: erst alle Prüfungen, dann
+GitHub Pages. Die statische Fassung lässt sich auch lokal bauen:
+
+```bash
+uv run python -m stickermaker.build dist
+```
+
+## Lizenz
+
+[MIT](LICENSE). Fabric.js (`static/vendor/`) steht ebenfalls unter MIT.

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sticker-Designer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v8l-4 4H2z' fill='%23c8362d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Sticker-Designer</div>
+    <span class="hint">Bilder bleiben auf deinem Gerät und werden nicht gespeichert.</span>
+    <button id="clear" class="ghost" type="button">Leinwand leeren</button>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section>
+        <h2>Bild</h2>
+        <label class="dropzone" id="dropzone">
+          <input id="upload" type="file" accept="image/*" hidden>
+          <strong>Bild wählen</strong>
+          <span>oder hierher ziehen</span>
+        </label>
+        <button id="choose-crop" type="button">Ausschnitt wählen</button>
+        <label class="field">Freistellen
+          <select id="cutout-mode">
+            <option value="none">Nicht freistellen</option>
+            <option value="flat">Hintergrund außen</option>
+            <option value="flat-all">Hintergrund außen und innen</option>
+            <option value="ink">Zeichnung auf Papier</option>
+            <option value="border">Foto: Sticker mit weißem Rand</option>
+          </select>
+        </label>
+        <label class="slider">Stärke <input id="cutout-level" type="range" min="1" max="80" value="25"></label>
+        <label class="slider">Größe <input id="image-scale" type="range" min="10" max="300" value="100"> <output id="image-scale-value">100 %</output></label>
+      </section>
+
+      <section id="sticker-options">
+        <h2>Sticker</h2>
+        <div class="segmented" role="radiogroup" aria-label="Stickerform">
+          <label><input type="radio" name="shape" value="contour" checked><span>Kontur</span></label>
+          <label><input type="radio" name="shape" value="rect"><span>Eckig</span></label>
+          <label><input type="radio" name="shape" value="circle"><span>Rund</span></label>
+        </div>
+        <label class="field">Breite in mm <input id="width" type="number" min="10" max="194" step="1" value="60"></label>
+        <label class="slider">Rand <input id="margin" type="range" min="0" max="10" step="0.5" value="2.5"> <output id="margin-value"></output></label>
+        <label class="slider" data-shape="contour">Lücken schließen <input id="bridge" type="range" min="0" max="10" step="0.5" value="1.5"> <output id="bridge-value"></output></label>
+        <label class="slider" data-shape="rect">Eckenradius <input id="radius" type="range" min="0" max="20" step="0.5" value="4"> <output id="radius-value"></output></label>
+        <label class="field" data-shape="circle">Motiv kreisrund beschneiden <input id="crop" type="checkbox"></label>
+        <label class="field">Randfarbe <input id="fill" type="color" value="#ffffff"></label>
+      </section>
+
+      <section>
+        <h2>Text</h2>
+        <textarea id="text-value" rows="2" placeholder="Dein Text"></textarea>
+        <div class="row">
+          <select id="font" aria-label="Schrift">
+            <option value="Helvetica, Arial, sans-serif">Helvetica</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Courier New', monospace">Courier</option>
+            <option value="Impact, 'Arial Black', sans-serif">Impact</option>
+            <option value="'Comic Sans MS', 'Chalkboard SE', cursive">Comic</option>
+          </select>
+          <input id="text-color" type="color" value="#111111" title="Textfarbe">
+        </div>
+        <label class="slider">Größe <input id="text-size" type="range" min="8" max="240" value="110"></label>
+        <div class="segmented" role="radiogroup" aria-label="Textform">
+          <label><input type="radio" name="text-shape" value="straight" checked><span>Gerade</span></label>
+          <label><input type="radio" name="text-shape" value="top"><span>Bogen oben</span></label>
+          <label><input type="radio" name="text-shape" value="bottom"><span>Bogen unten</span></label>
+        </div>
+        <div id="curve-controls" hidden>
+          <label class="slider">Radius <input id="curve-radius" type="range" min="30" max="115" value="100"></label>
+          <label class="slider">Position <input id="curve-offset" type="range" min="-180" max="180" value="0"></label>
+          <label class="slider">Abstand <input id="curve-spacing" type="range" min="-4" max="30" value="2"></label>
+        </div>
+        <button id="add-text" type="button">Text hinzufügen</button>
+      </section>
+
+      <section>
+        <h2>Auswahl</h2>
+        <div class="row wrap">
+          <button id="forward" type="button">Nach vorne</button>
+          <button id="backward" type="button">Nach hinten</button>
+          <button id="rotate" type="button">90° drehen</button>
+        </div>
+        <button id="delete" class="danger" type="button">Löschen</button>
+      </section>
+    </aside>
+
+    <section class="stage" id="stage">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg viewBox="0 0 520 520" aria-hidden="true"><path id="contour-fill"/></svg>
+        <canvas id="editor"></canvas>
+        <svg viewBox="0 0 520 520" aria-hidden="true"><path id="contour-line"/></svg>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <aside class="preview">
+      <h2>Vorschau</h2>
+      <div class="preview-frame"><img id="preview" alt="Vorschau des fertigen Stickers" hidden></div>
+      <p id="size-info" class="preview-label"></p>
+      <p id="sheet-info" class="hint"></p>
+      <label class="field">Name <input id="name" placeholder="sticker"></label>
+      <hr>
+      <h2>A4-Bogen</h2>
+      <label class="field">Abstände
+        <select id="spacing">
+          <option value="normal">Normal (Rand 8, Lücke 4 mm)</option>
+          <option value="tight" selected>Eng (Rand 5, Lücke 2,5 mm)</option>
+        </select>
+      </label>
+      <label class="field">Konturlinie mitdrucken <input id="print-line" type="checkbox" checked></label>
+      <button id="download-pdf" class="primary" type="button">Druckbogen (PDF)</button>
+      <button id="download-cut" type="button">Schnittkonturen (SVG)</button>
+      <p class="hint">PDF in Originalgröße (100 %) drucken.</p>
+      <hr>
+      <h2>Einzeln</h2>
+      <button id="download-png" type="button">Sticker (PNG, 300 dpi)</button>
+      <button id="download-contour" type="button">Schnittkontur (SVG)</button>
+    </aside>
+  </main>
+
+  <dialog id="crop-dialog" aria-labelledby="crop-title">
+    <h2 id="crop-title">Ausschnitt wählen</h2>
+    <div class="segmented" role="radiogroup" aria-label="Werkzeug">
+      <label><input type="radio" name="crop-tool" value="rect" checked><span>Rechteck</span></label>
+      <label><input type="radio" name="crop-tool" value="ellipse"><span>Ellipse</span></label>
+      <label><input type="radio" name="crop-tool" value="free"><span>Freihand</span></label>
+    </div>
+    <canvas id="crop-canvas"></canvas>
+    <p class="hint">Auf dem Bild aufziehen. Ecken ändern die Größe, Ziehen in der Mitte verschiebt.</p>
+    <div class="row">
+      <button id="crop-cancel" type="button">Abbrechen</button>
+      <button id="crop-all" type="button">Ganzes Bild</button>
+      <button id="crop-apply" class="primary" type="button">Übernehmen</button>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='vendor/fabric.min.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/tools.js') }}"></script>
+</body>
+</html>

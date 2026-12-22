@@ -1,0 +1,340 @@
+// Fabric.js wird als UMD-Bundle geladen und haengt am globalen Objekt.
+const { Canvas, Control, FabricImage, IText, Point, controlsUtils } = window.fabric;
+
+import { buildCurvedText } from "./curved-text.js";
+
+// Feste Pixelgroesse der Arbeitsflaeche. Sie hat keine eigene mm-Groesse: der Massstab
+// ergibt sich aus der gewaehlten Stickerbreite (siehe sticker.js).
+export const CANVAS_PX = 520;
+const CENTER = CANVAS_PX / 2;
+const CURVE_RADIUS = 220;
+// Anteil der Flaeche, den ein neues Bild einnimmt; der Rest ist Platz fuer die Kontur.
+const IMAGE_SHARE = 0.65;
+
+// Skaliert proportional um den Mittelpunkt, egal an welchem Anfasser gezogen wird.
+function scaleFromCenter(eventData, transform, x, y) {
+  const target = transform.target;
+  const center = target.getCenterPoint();
+  const startDist = Math.hypot(transform.ex - center.x, transform.ey - center.y);
+  if (startDist < 1) return false;
+  const dist = Math.hypot(x - center.x, y - center.y);
+  const scale = Math.max(0.01, transform.original.scaleX * (dist / startDist));
+  target.set({ scaleX: scale, scaleY: scale });
+  target.setPositionByOrigin(center, "center", "center");
+  return true;
+}
+
+function useCenteredScaling(img) {
+  const controls = { ...img.controls };
+  for (const key of ["tl", "tr", "bl", "br", "ml", "mr", "mt", "mb"]) {
+    const base = controls[key];
+    controls[key] = new Control({
+      x: base.x,
+      y: base.y,
+      cursorStyleHandler: controlsUtils.scaleCursorStyleHandler,
+      actionHandler: controlsUtils.wrapWithFireEvent("scaling", scaleFromCenter),
+      actionName: "scale",
+    });
+  }
+  img.controls = controls;
+}
+
+const normalizeDeg = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
+
+export class StickerEditor {
+  constructor(canvasEl) {
+    this.listeners = new Set();
+    this.canvas = new Canvas(canvasEl, {
+      width: CANVAS_PX,
+      height: CANVAS_PX,
+      preserveObjectStacking: true,
+      targetFindTolerance: 6,
+    });
+    this.bindCanvasEvents();
+    this.bindTouchGestures();
+  }
+
+  // Anzeige an den verfuegbaren Platz anpassen (Handy); intern bleiben es CANVAS_PX.
+  fitTo(displayPx) {
+    const px = `${Math.round(displayPx)}px`;
+    this.canvas.setDimensions({ width: px, height: px }, { cssOnly: true });
+    this.canvas.calcOffset();
+  }
+
+  static isCurved(obj) {
+    return Boolean(obj?.curvedText);
+  }
+
+  contentObjects() {
+    return this.canvas.getObjects();
+  }
+
+  onChange(fn) {
+    this.listeners.add(fn);
+  }
+
+  emitChange() {
+    for (const fn of this.listeners) fn(this);
+  }
+
+  bindCanvasEvents() {
+    const changed = () => this.emitChange();
+    for (const name of [
+      "object:modified", "object:moving", "object:scaling", "object:rotating",
+      "object:added", "object:removed", "text:changed",
+    ]) {
+      this.canvas.on(name, changed);
+    }
+
+    // Bogentext durch Ziehen um die Flaechenmitte drehen.
+    let drag = null;
+    const pointerAngle = (e) => {
+      const p = this.canvas.getScenePoint(e);
+      return (Math.atan2(p.x - CENTER, -(p.y - CENTER)) * 180) / Math.PI;
+    };
+    this.canvas.on("mouse:down", (opt) => {
+      if (!StickerEditor.isCurved(opt.target) || this.pinch) return;
+      drag = {
+        target: opt.target,
+        start: pointerAngle(opt.e),
+        offset: opt.target.curvedText.offsetDeg,
+      };
+    });
+    this.canvas.on("mouse:move", (opt) => {
+      if (!drag || this.pinch) return;
+      const deg = normalizeDeg(drag.offset + pointerAngle(opt.e) - drag.start);
+      drag.target = this.updateCurvedText(drag.target, { offsetDeg: Math.round(deg) });
+    });
+    this.canvas.on("mouse:up", () => {
+      drag = null;
+    });
+
+    // Mausrad zoomt das ausgewaehlte Objekt um seinen Mittelpunkt, nicht die Ansicht.
+    this.canvas.on("mouse:wheel", (opt) => {
+      const obj = this.canvas.getActiveObject();
+      if (!obj) return;
+      opt.e.preventDefault();
+      const factor = Math.exp(-opt.e.deltaY / 500);
+      if (StickerEditor.isCurved(obj)) {
+        this.updateCurvedText(obj, { fontSize: Math.max(4, obj.curvedText.fontSize * factor) });
+      } else {
+        this.scaleAroundCenter(obj, factor);
+      }
+    });
+  }
+
+  // Zwei Finger: ausgewaehltes Objekt zoomen und drehen (Fabric kennt keine Pinch-Gesten).
+  bindTouchGestures() {
+    const el = this.canvas.upperCanvasEl;
+    const geometry = ([a, b]) => {
+      const dx = b.clientX - a.clientX;
+      const dy = b.clientY - a.clientY;
+      return { dist: Math.hypot(dx, dy), angle: (Math.atan2(dy, dx) * 180) / Math.PI };
+    };
+
+    el.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 2) return;
+        e.preventDefault();
+        // Laufende Geste nicht neu erfassen, sonst wuerden die temporaeren Sperren
+        // als Originalzustand gespeichert.
+        if (this.pinch) return;
+        const obj = this.canvas.getActiveObject();
+        if (!obj) return;
+        // IText verwaltet im Bearbeitungsmodus eigene Sperren, die mit unseren kollidieren.
+        if (obj.isEditing) obj.exitEditing();
+        this.pinch = {
+          obj,
+          ...geometry(e.touches),
+          scale: obj.scaleX,
+          objAngle: obj.angle,
+          fontSize: obj.curvedText?.fontSize,
+          offsetDeg: obj.curvedText?.offsetDeg,
+          locks: [obj.lockMovementX, obj.lockMovementY],
+        };
+        // Waehrend der Geste soll der erste Finger das Objekt nicht verschieben.
+        obj.set({ lockMovementX: true, lockMovementY: true });
+      },
+      { passive: false },
+    );
+
+    el.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!this.pinch || e.touches.length !== 2) return;
+        e.preventDefault();
+        const g = geometry(e.touches);
+        const p = this.pinch;
+        const ratio = g.dist / p.dist;
+        const rot = g.angle - p.angle;
+        if (StickerEditor.isCurved(p.obj)) {
+          p.obj = this.updateCurvedText(p.obj, {
+            fontSize: Math.max(4, p.fontSize * ratio),
+            offsetDeg: Math.round(normalizeDeg(p.offsetDeg + rot)),
+          });
+          return;
+        }
+        const center = p.obj.getCenterPoint();
+        p.obj.set({ scaleX: p.scale * ratio, scaleY: p.scale * ratio, angle: p.objAngle + rot });
+        this.recenter(p.obj, center);
+      },
+      { passive: false },
+    );
+
+    const end = (e) => {
+      if (!this.pinch || e.touches.length >= 2) return;
+      const { obj, locks } = this.pinch;
+      obj.set({ lockMovementX: locks[0], lockMovementY: locks[1] });
+      this.pinch = null;
+    };
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+  }
+
+  recenter(obj, center) {
+    obj.setPositionByOrigin(center, "center", "center");
+    obj.setCoords();
+    this.canvas.requestRenderAll();
+    this.emitChange();
+  }
+
+  scaleAroundCenter(obj, factor) {
+    const center = obj.getCenterPoint();
+    obj.set({ scaleX: obj.scaleX * factor, scaleY: obj.scaleY * factor });
+    this.recenter(obj, center);
+  }
+
+  fitScale(img) {
+    return (CANVAS_PX * IMAGE_SHARE) / Math.max(img.width, img.height);
+  }
+
+  setImageScale(img, scale) {
+    const center = img.getCenterPoint();
+    img.set({ scaleX: scale, scaleY: scale });
+    this.recenter(img, center);
+  }
+
+  addImage(element) {
+    const img = new FabricImage(element, { originX: "center", originY: "center" });
+    useCenteredScaling(img);
+    const scale = this.fitScale(img);
+    img.set({ scaleX: scale, scaleY: scale, left: CENTER, top: CENTER });
+    this.canvas.add(img);
+    this.canvas.setActiveObject(img);
+    return img;
+  }
+
+  replaceImageElement(img, element) {
+    img.setElement(element);
+    img.set("dirty", true);
+    this.canvas.requestRenderAll();
+    this.emitChange();
+  }
+
+  addText(text, style) {
+    const obj = this.createText(text, style);
+    this.canvas.add(obj);
+    this.canvas.setActiveObject(obj);
+    return obj;
+  }
+
+  createText(text, { fontFamily, fill, fontSize }) {
+    return new IText(text, {
+      fontFamily,
+      fill,
+      fontSize,
+      textAlign: "center",
+      originX: "center",
+      originY: "center",
+      left: CENTER,
+      top: CENTER,
+    });
+  }
+
+  buildCurved(spec) {
+    return buildCurvedText(spec, new Point(CENTER, CENTER), CURVE_RADIUS);
+  }
+
+  addCurvedText(spec) {
+    const group = this.buildCurved(spec);
+    this.canvas.add(group);
+    this.canvas.setActiveObject(group);
+    return group;
+  }
+
+  // Ersetzt ein Objekt an derselben Ebenenposition (Bogentext wird immer neu gebaut).
+  replaceObject(oldObj, newObj) {
+    const index = this.canvas.getObjects().indexOf(oldObj);
+    const wasActive = this.canvas.getActiveObject() === oldObj;
+    this.canvas.remove(oldObj);
+    this.canvas.insertAt(index, newObj);
+    if (wasActive) this.canvas.setActiveObject(newObj);
+    this.canvas.requestRenderAll();
+    return newObj;
+  }
+
+  updateCurvedText(group, patch) {
+    const next = this.buildCurved({ ...group.curvedText, ...patch });
+    return next ? this.replaceObject(group, next) : group;
+  }
+
+  // Wandelt zwischen geradem Text (IText) und Bogentext um.
+  convertText(obj, curve) {
+    if (curve) {
+      const { text, fontFamily, fill, fontSize, scaleY } = obj;
+      return this.replaceObject(
+        obj,
+        this.buildCurved({ text, fontFamily, fill, fontSize: fontSize * scaleY, ...curve }),
+      );
+    }
+    return this.replaceObject(obj, this.createText(obj.curvedText.text, obj.curvedText));
+  }
+
+  rotateActive(delta) {
+    const obj = this.canvas.getActiveObject();
+    if (!obj) return;
+    if (StickerEditor.isCurved(obj)) {
+      this.updateCurvedText(obj, { offsetDeg: normalizeDeg(obj.curvedText.offsetDeg + delta) });
+      return;
+    }
+    const center = obj.getCenterPoint();
+    obj.rotate((obj.angle + delta) % 360);
+    this.recenter(obj, center);
+  }
+
+  removeActive() {
+    const objs = this.canvas.getActiveObjects();
+    if (!objs.length) return;
+    this.canvas.discardActiveObject();
+    this.canvas.remove(...objs);
+  }
+
+  moveActive(direction) {
+    const obj = this.canvas.getActiveObject();
+    if (!obj) return;
+    if (direction > 0) this.canvas.bringObjectForward(obj);
+    else this.canvas.sendObjectBackwards(obj);
+    this.emitChange();
+  }
+
+  clear() {
+    this.canvas.discardActiveObject();
+    this.canvas.remove(...this.contentObjects());
+  }
+
+  // Umschliessendes Rechteck aller Inhalte, auch ausserhalb der sichtbaren Flaeche.
+  contentRect() {
+    const rects = this.contentObjects().map((o) => o.getBoundingRect());
+    if (!rects.length) return null;
+    const left = Math.min(...rects.map((r) => r.left)) - 1;
+    const top = Math.min(...rects.map((r) => r.top)) - 1;
+    const right = Math.max(...rects.map((r) => r.left + r.width)) + 1;
+    const bottom = Math.max(...rects.map((r) => r.top + r.height)) + 1;
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
+  render(crop, multiplier) {
+    return this.canvas.toCanvasElement(multiplier, crop);
+  }
+}
