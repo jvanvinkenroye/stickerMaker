@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { offsetContour, ringArea, ringsBounds } from "../src/stickermaker/static/js/contour.js";
 import { cutout, hasWhiteBorder, suggestMode } from "../src/stickermaker/static/js/cutout.js";
-import { A4_MM, SPACINGS, sheetContent, sheetCutSvg, sheetLayout } from "../src/stickermaker/static/js/sheet.js";
+import { A4_MM, SPACINGS, registrationMarks, sheetContent, sheetCutSvg, sheetLayout } from "../src/stickermaker/static/js/sheet.js";
 
 function maskOf(w, h, inside) {
   const mask = new Uint8Array(w * h);
@@ -111,4 +111,33 @@ test("Vorhandener weisser Rand wird erkannt", () => {
   }), "flat");
   assert.equal(hasWhiteBorder(disc([252, 252, 250])), true);
   assert.equal(hasWhiteBorder(disc([200, 40, 40])), false);
+});
+
+test("Passermarken bleiben frei und stehen in beiden Dateien gleich", () => {
+  const points = registrationMarks().flat(2);
+  for (const spacing of ["normal", "tight"]) {
+    for (let w = 10; w <= 194; w += 3.7) {
+      for (const [h, round] of [[w * 0.6, false], [w * 1.2, false], [w, true]]) {
+        const layout = sheetLayout(w, h, { round, spacing, marks: true });
+        assert.ok(layout.cells.length > 0, `${w} x ${h}`);
+        const [cw, ch] = layout.rotated ? [h, w] : [w, h];
+        for (const c of layout.cells) {
+          for (const p of points) {
+            const dx = Math.max(c.x - p.x, 0, p.x - c.x - cw);
+            const dy = Math.max(c.y - p.y, 0, p.y - c.y - ch);
+            const gap = round
+              ? Math.hypot(p.x - c.x - w / 2, p.y - c.y - w / 2) - w / 2
+              : Math.hypot(dx, dy);
+            assert.ok(gap >= 1.4, `Marke zu nah: ${w} x ${h}, ${gap}`);
+          }
+        }
+      }
+    }
+  }
+  const ring = [{ x: 0, y: 0 }, { x: 57, y: 0 }, { x: 57, y: 69 }, { x: 0, y: 69 }];
+  const layout = sheetLayout(57, 69, { spacing: "tight", marks: true });
+  assert.equal(sheetCutSvg([ring], 69, layout).match(/id="passermarke-/g).length, 4);
+  assert.match(sheetContent([ring], 57, 69, 1, layout, false), / S$/);
+  const without = sheetLayout(57, 69, { spacing: "tight" });
+  assert.doesNotMatch(sheetCutSvg([ring], 69, without), /passermarke/);
 });

@@ -38,6 +38,12 @@ const stickerOptions = () => ({
   fill: $("fill").value,
 });
 
+const sheetOptions = () => ({
+  spacing: $("spacing").value,
+  marks: $("marks").checked,
+  printLine: $("print-line").checked,
+});
+
 // Druckaufloesung des am staerksten vergroesserten Bildes.
 function imageDpi() {
   const scales = editor.contentObjects().filter((o) => o.source).map((o) => o.scaleX);
@@ -49,7 +55,7 @@ function status() {
   const { widthMm, marginMm } = stickerOptions();
   if (!(widthMm - 2 * marginMm >= 5)) return "Die Breite ist zu klein für diesen Rand.";
   if (!sticker) return "Kein schneidbares Motiv gefunden. Freistellen prüfen oder Breite erhöhen.";
-  if (!layoutFor(sticker, $("spacing").value).cells.length) return "Der Sticker passt nicht auf A4.";
+  if (!layoutFor(sticker, sheetOptions()).cells.length) return "Der Sticker passt nicht auf A4.";
   if (sticker.rings.length > 1) {
     return `Die Kontur zerfällt in ${sticker.rings.length} Teile. „Lücken schließen“ erhöhen, um sie zu verbinden.`;
   }
@@ -67,7 +73,7 @@ function refresh() {
   $("contour-line").setAttribute("d", path);
   $("contour-fill").setAttribute("fill", $("fill").value);
 
-  const count = sticker ? layoutFor(sticker, $("spacing").value).cells.length : 0;
+  const count = sticker ? layoutFor(sticker, sheetOptions()).cells.length : 0;
   $("status").textContent = status();
   $("size-info").textContent = sticker
     ? `${formatMm(sticker.widthMm)} × ${formatMm(sticker.heightMm)} mm`
@@ -109,6 +115,8 @@ $("sticker-options").addEventListener("input", () => {
   showValues();
   scheduleRefresh();
 });
+
+for (const id of ["spacing", "marks"]) $(id).addEventListener("change", scheduleRefresh);
 
 // --- Bild ------------------------------------------------------------------
 
@@ -414,16 +422,15 @@ function onExport(id, run) {
     refresh(); // nie einen Stand exportieren, der noch auf die Verzoegerung wartet
     if (!sticker || $(id).disabled) return;
     try {
-      await run(sticker, fileName(), $("spacing").value);
+      await run(sticker, fileName());
     } catch (err) {
       console.error(err);
       $("status").textContent = "Der Export ist fehlgeschlagen.";
     }
   });
 }
-onExport("download-pdf", (s, name, spacing) => 
-  exportSheetPdf(editor, s, spacing, name, $("print-line").checked));
-onExport("download-cut", (s, name, spacing) => exportSheetCut(s, spacing, name));
+onExport("download-pdf", (s, name) => exportSheetPdf(editor, s, sheetOptions(), name));
+onExport("download-cut", (s, name) => exportSheetCut(s, sheetOptions(), name));
 onExport("download-png", (s, name) => exportPng(editor, s, name));
 onExport("download-contour", (s, name) => exportContour(s, name));
 

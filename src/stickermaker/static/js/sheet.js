@@ -13,6 +13,44 @@ const CONTOUR_MM = 0.3;
 const CUT_MM = 0.25;
 const PT_PER_MM = 72 / 25.4;
 
+// Passermarken: Mittelpunkt 7 mm von den Blattkanten, 4 mm gross. Damit liegen sie
+// ausserhalb des 5-mm-Randes, den viele Drucker nicht bedrucken.
+const MARK_INSET = 7;
+const MARK_R = 2;
+const MARK_LINE_MM = 0.2;
+const MARK_CLEARANCE = 1.5;
+const MARK_ZONE = MARK_INSET + MARK_R + MARK_CLEARANCE;
+
+// Je Marke ein Fadenkreuz mit Kreis; oben links ein Quadrat, damit ein um
+// 180 Grad gedrehtes Blatt auffaellt. Offene Linienzuege in mm.
+export function registrationMarks() {
+  const right = A4_MM.width - MARK_INSET;
+  const bottom = A4_MM.height - MARK_INSET;
+  return [
+    [MARK_INSET, MARK_INSET], [right, MARK_INSET], [right, bottom], [MARK_INSET, bottom],
+  ].map(([x, y], i) => {
+    const r = MARK_R * 0.6;
+    const frame = i === 0
+      ? [[-r, -r], [r, -r], [r, r], [-r, r]].map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
+      : circle(x, y, r).filter((_, n) => n % 5 === 0);
+    return [
+      [{ x: x - MARK_R, y }, { x: x + MARK_R, y }],
+      [{ x, y: y - MARK_R }, { x, y: y + MARK_R }],
+      [...frame, frame[0]],
+    ];
+  });
+}
+
+// Liegt ein Sticker in einer Ecke, die den Passermarken gehoert?
+function coversMark({ x, y }, w, h, round) {
+  const zoneX = Math.min(x, A4_MM.width - x - w);
+  const zoneY = Math.min(y, A4_MM.height - y - h);
+  if (zoneX >= MARK_ZONE - EPS || zoneY >= MARK_ZONE - EPS) return false;
+  if (!round) return true;
+  const r = w / 2;
+  return Math.hypot(zoneX + r - MARK_ZONE, zoneY + r - MARK_ZONE) < r;
+}
+
 const EPS = 1e-6;
 const fits = (avail, size, pitch) =>
   avail + EPS < size ? 0 : Math.floor((avail - size) / pitch + EPS) + 1;
@@ -42,10 +80,26 @@ function honeycomb(availAlong, availAcross, d, gap) {
 }
 
 // Anordnung mit den meisten Stickern; rotated = Sticker um 90 Grad im Uhrzeigersinn.
-export function sheetLayout(w, h, { round = false, spacing = "normal" } = {}) {
+export function sheetLayout(w, h, { round = false, spacing = "normal", marks = false } = {}) {
   const { margin, gap } = SPACINGS[spacing];
-  const availW = A4_MM.width - 2 * margin;
-  const availH = A4_MM.height - 2 * margin;
+  const layouts = [arrange(w, h, margin, margin, gap, round)];
+  if (marks) {
+    // Notfalls oben und unten oder links und rechts einen Streifen freilassen.
+    const strip = Math.max(margin, MARK_ZONE);
+    layouts.push(arrange(w, h, margin, strip, gap, round), arrange(w, h, strip, margin, gap, round));
+  }
+  const free = layouts.flat().filter(({ cells, rotated }) => {
+    const [cw, ch] = rotated ? [h, w] : [w, h];
+    return !marks || !cells.some((cell) => coversMark(cell, cw, ch, round));
+  });
+  const best = free.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
+  return { ...best, round, marks };
+}
+
+// Alle Anordnungen fuer einen Druckbereich, jeweils auf dem Blatt zentriert.
+function arrange(w, h, marginX, marginY, gap, round) {
+  const availW = A4_MM.width - 2 * marginX;
+  const availH = A4_MM.height - 2 * marginY;
   const candidates = [
     { rotated: false, cells: grid(availW, availH, w, h, gap) },
     { rotated: true, cells: grid(availW, availH, h, w, gap) },
@@ -56,12 +110,12 @@ export function sheetLayout(w, h, { round = false, spacing = "normal" } = {}) {
       { rotated: false, cells: honeycomb(availH, availW, w, gap).map((p) => ({ x: p.b, y: p.a })) },
     );
   }
-  const best = candidates.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
-  if (!best.cells.length) return { ...best, round };
-  const [cw, ch] = best.rotated ? [h, w] : [w, h];
-  const dx = (A4_MM.width - Math.max(...best.cells.map((p) => p.x)) - cw) / 2;
-  const dy = (A4_MM.height - Math.max(...best.cells.map((p) => p.y)) - ch) / 2;
-  return { ...best, round, cells: best.cells.map((p) => ({ x: p.x + dx, y: p.y + dy })) };
+  return candidates.map(({ rotated, cells }) => {
+    const [cw, ch] = rotated ? [h, w] : [w, h];
+    const dx = (A4_MM.width - Math.max(...cells.map((p) => p.x)) - cw) / 2;
+    const dy = (A4_MM.height - Math.max(...cells.map((p) => p.y)) - ch) / 2;
+    return { rotated, cells: cells.map((p) => ({ x: p.x + dx, y: p.y + dy })) };
+  });
 }
 
 function placeRings(rings, h, cell, rotated) {
@@ -76,13 +130,20 @@ function placeRings(rings, h, cell, rotated) {
 
 // Schneideprogramme stolpern ueber <use>, verschachtelte <svg> und transform,
 // deshalb stehen alle Pfade mit absoluten mm-Koordinaten in der Datei.
-export function cutSvg(width, height, ringSets) {
+export function cutSvg(width, height, ringSets, marks = []) {
   const f = (n) => n.toFixed(3);
   const paths = ringSets.map((rings) => {
     const d = rings
       .map((ring) => `M${ring.map((p) => `${f(p.x)},${f(p.y)}`).join(" L")} Z`)
       .join(" ");
     return `<path d="${d}" fill="none" stroke="#000000" stroke-width="${CUT_MM}"/>`;
+  });
+  // Eigene Farbe und id: so lassen sich die Marken im Schneideprogramm auswaehlen.
+  marks.forEach((lines, i) => {
+    const d = lines.map((l) => `M${l.map((p) => `${f(p.x)},${f(p.y)}`).join(" L")}`).join(" ");
+    paths.push(
+      `<path id="passermarke-${i + 1}" d="${d}" fill="none" stroke="#ff0000" stroke-width="${MARK_LINE_MM}"/>`,
+    );
   });
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -96,6 +157,7 @@ export function sheetCutSvg(rings, h, layout) {
     A4_MM.width,
     A4_MM.height,
     layout.cells.map((cell) => placeRings(rings, h, cell, layout.rotated)),
+    layout.marks ? registrationMarks() : [],
   );
 }
 
@@ -125,7 +187,10 @@ export function sheetContent(rings, w, h, bleed, layout, printLine = true) {
     }
   }
   // Linien nach allen Bildern, damit kein Beschnitt eine Nachbarkontur verdeckt.
-  return [...images, ...(printLine ? lines : [])].join("\n");
+  const marks = layout.marks
+    ? [`0 G ${f(MARK_LINE_MM)} w`, ...registrationMarks().flat().map((l) => `${polygon(l)} S`)]
+    : [];
+  return [...images, ...(printLine ? lines : []), ...marks].join("\n");
 }
 
 const encoder = new TextEncoder();

@@ -25,6 +25,9 @@ uv run flask --app stickermaker run          # http://127.0.0.1:5000
    Zerfällt die Kontur in mehrere Teile, „Lücken schließen“ erhöhen.
 3. **Druckbogen (PDF)** in Originalgröße (100 %) drucken. Die graue Linie macht die
    Kontur für den Scanner sichtbar und lässt sich abschalten.
+   Passermarken in den vier Ecken stehen in PDF und SVG an denselben Stellen: Schnittdatei
+   verschieben, bis die Marken auf den gedruckten liegen. Oben links ist es ein Quadrat,
+   sonst Kreise. In der SVG sind sie rot und heißen `passermarke-1` bis `-4`.
 4. **Schnittkonturen (SVG)** mit denselben Positionen an den Plotter geben, oder den
    gedruckten Bogen direkt am Gerät scannen.
 

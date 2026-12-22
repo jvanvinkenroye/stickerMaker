@@ -7,10 +7,11 @@ export const EXPORT_DPI = 300;
 
 const baseName = (name, sticker) => `${name}_${Math.round(sticker.widthMm)}mm`;
 
-export function layoutFor(sticker, spacing) {
+export function layoutFor(sticker, { spacing, marks }) {
   return sheetLayout(sticker.widthMm, sticker.heightMm, {
     round: sticker.shape === "circle",
     spacing,
+    marks,
   });
 }
 
@@ -27,19 +28,19 @@ export function exportContour(sticker, name) {
   );
 }
 
-export async function exportSheetPdf(editor, sticker, spacing, name, printLine) {
+export async function exportSheetPdf(editor, sticker, sheet, name) {
   const el = renderSticker(editor, sticker, { dpi: EXPORT_DPI, bleedMm: BLEED_MM });
   const content = sheetContent(
-    sticker.ringsMm, sticker.widthMm, sticker.heightMm, BLEED_MM, layoutFor(sticker, spacing),
-    printLine,
+    sticker.ringsMm, sticker.widthMm, sticker.heightMm, BLEED_MM, layoutFor(sticker, sheet),
+    sheet.printLine,
   );
   const image = await canvasToFlateRgb(el);
   download(buildPdf({ image, content }), `a4_${baseName(name, sticker)}_druck.pdf`);
 }
 
-export function exportSheetCut(sticker, spacing, name) {
+export function exportSheetCut(sticker, sheet, name) {
   downloadSvg(
-    sheetCutSvg(sticker.ringsMm, sticker.heightMm, layoutFor(sticker, spacing)),
+    sheetCutSvg(sticker.ringsMm, sticker.heightMm, layoutFor(sticker, sheet)),
     `a4_${baseName(name, sticker)}_schnitt.svg`,
   );
 }
