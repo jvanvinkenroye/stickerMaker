@@ -6,7 +6,8 @@ import {
 const MASK_PX = 700; // laengste Seite der Maske fuer die Konturberechnung
 const ALPHA_MIN = 64;
 const TOLERANCE_MM = 0.03;
-// Kleinere Teile sind Staub oder lassen sich nicht sinnvoll schneiden.
+// Lose Teile unter 2 mm Durchmesser sind Staub oder lassen sich nicht sinnvoll schneiden.
+const MIN_PART_RADIUS_MM = 1;
 const MIN_PART_MM2 = 9;
 // So weit druckt der Bogen ueber die Schnittkante hinaus.
 export const BLEED_MM = 1;
@@ -31,11 +32,14 @@ function contourRings(content, { widthMm, marginMm, bridgeMm }) {
   // Der Rand ist in mm angegeben, der Massstab haengt aber von der Gesamtbreite samt
   // Rand ab. Startwert ohne verworfene Kleinteile, danach nachziehen.
   let k = width(bounds) / (widthMm - 2 * marginMm);
+  // Auch Staub bekommt ringsum den Rand; ohne ihn mitzurechnen, blieben kleine
+  // Kreise zwischen den Stickern uebrig.
+  const minArea = Math.max(MIN_PART_MM2, Math.PI * (marginMm + MIN_PART_RADIUS_MM) ** 2);
   let rings = [];
   for (let pass = 0; pass < 3; pass++) {
     rings = offsetContour(mask, w, h, {
       margin: marginMm * k, bridge: bridgeMm * k, tolerance: TOLERANCE_MM * k,
-    }).filter((ring) => ringArea(ring) >= MIN_PART_MM2 * k * k);
+    }).filter((ring) => ringArea(ring) >= minArea * k * k);
     if (!rings.length) return null;
     const actual = width(ringsBounds(rings));
     if (Math.abs(actual / k - widthMm) < widthMm * 0.01) break;

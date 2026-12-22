@@ -18,6 +18,9 @@ uv run flask --app stickermaker run          # http://127.0.0.1:5000
 
 ## Bedienung
 
+Ausführlich mit Bildern: [Anleitung](https://jvanvinkenroye.github.io/stickerMaker/anleitung.html),
+lokal unter `/anleitung`. In Kürze:
+
 1. **Bild** wählen, einen **Ausschnitt** festlegen (Rechteck, Ellipse oder Freihand) und
    bei Bedarf freistellen (Hintergrund, Zeichnung auf Papier oder
    Foto eines Stickers mit weißem Rand), **Text** ergänzen.
@@ -50,6 +53,16 @@ Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als S
 ```bash
 uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy src tests
 npm test                                     # Geometrie, braucht nur Node
+```
+
+## Screenshots der Anleitung
+
+Nach Änderungen an der Oberfläche mit [shot-scraper](https://shot-scraper.datasette.io/)
+neu erzeugen. `shots.yml` startet dafür `docs/tutorial/serve.py` auf Port 5099:
+
+```bash
+uvx shot-scraper install                     # einmalig
+uvx shot-scraper multi docs/tutorial/shots.yml --retina
 ```
 
 ## Veröffentlichen

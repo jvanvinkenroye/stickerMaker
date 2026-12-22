@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anleitung – Sticker-Designer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v8l-4 4H2z' fill='%23c8362d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/anleitung.css') }}">
+</head>
+<body class="doc">
+  <header class="topbar">
+    <div class="brand">Sticker-Designer</div>
+    <a class="button primary" href="{{ url_for('index') }}">Zum Editor</a>
+  </header>
+
+  <main class="tutorial">
+    <h1>Anleitung</h1>
+    <p class="lead">
+      Schritt für Schritt vom Bild zum geschnittenen Sticker. Alles passiert in deinem
+      Browser, das Bild wird nicht hochgeladen.
+    </p>
+
+    <nav class="toc" aria-label="Inhalt">
+      <ol>
+        <li><a href="#ueberblick">Überblick</a></li>
+        <li><a href="#bild">Bild einfügen</a></li>
+        <li><a href="#ausschnitt">Ausschnitt wählen</a></li>
+        <li><a href="#freistellen">Hintergrund entfernen</a></li>
+        <li><a href="#form">Form und Größe</a></li>
+        <li><a href="#text">Text hinzufügen</a></li>
+        <li><a href="#download">Dateien herunterladen</a></li>
+        <li><a href="#schneiden">Drucken und schneiden</a></li>
+        <li><a href="#handy">Auf dem Handy</a></li>
+        <li><a href="#hilfe">Wenn etwas nicht passt</a></li>
+      </ol>
+    </nav>
+
+    <section id="ueberblick">
+      <h2>1. Überblick</h2>
+      <p>
+        Links stehen die Werkzeuge, in der Mitte liegt die Arbeitsfläche, rechts siehst du
+        die Vorschau und lädst die fertigen Dateien herunter.
+      </p>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/01-uebersicht.png') }}" alt="Leerer Editor mit Werkzeugen, Arbeitsfläche und Vorschau" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="bild">
+      <h2>2. Bild einfügen</h2>
+      <ol>
+        <li>Auf <strong>Bild wählen</strong> klicken oder ein Bild auf die Arbeitsfläche ziehen.</li>
+        <li>Die gestrichelte Linie ist die <strong>Schnittkontur</strong>. Sie entsteht von selbst und folgt jeder Änderung.</li>
+      </ol>
+      <p>
+        Im Beispiel sind zwei Motive auf dem Bild und bekommen eine gemeinsame Kontur. Der
+        Sticker soll aber nur den Pilz zeigen, dafür ist der nächste Schritt da.
+      </p>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/02-bild.png') }}" alt="Bild mit Pilz und Kaktus, von einer gemeinsamen Schnittkontur umschlossen" loading="lazy">
+      </figure>
+      <p class="tip">Gespeichert wird nichts. Nach dem Schließen des Tabs ist die Gestaltung weg, also vorher herunterladen.</p>
+    </section>
+
+    <section id="ausschnitt">
+      <h2>3. Ausschnitt wählen</h2>
+      <ol>
+        <li>Unter dem Bildfeld auf <strong>Ausschnitt wählen</strong> klicken.</li>
+        <li><strong>Rechteck</strong>, <strong>Ellipse</strong> oder <strong>Freihand</strong> einstellen und den Bereich auf dem Bild aufziehen.</li>
+        <li>Bei Rechteck und Ellipse ändern die Ecken die Größe, Ziehen in der Mitte verschiebt den Rahmen.</li>
+        <li><strong>Übernehmen</strong>. Der Ausschnitt lässt sich später jederzeit ändern.</li>
+      </ol>
+      <figure class="medium">
+        <img src="{{ url_for('static', filename='tutorial/03-ausschnitt.png') }}" alt="Dialog mit rechteckigem Ausschnitt um den Pilz" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="freistellen">
+      <h2>4. Hintergrund entfernen</h2>
+      <p>
+        Bei einfarbigem Hintergrund stellt das Tool von selbst frei. Passt das Ergebnis nicht,
+        wählst du unter <strong>Freistellen</strong> etwas anderes:
+      </p>
+      <dl>
+        <dt>Hintergrund außen</dt>
+        <dd>Entfernt die Hintergrundfarbe rund um das Motiv.</dd>
+        <dt>Hintergrund außen und innen</dt>
+        <dd>Entfernt sie auch in eingeschlossenen Flächen, etwa zwischen Ranken.</dd>
+        <dt>Zeichnung auf Papier</dt>
+        <dd>Behält nur die dunkle Farbe, gut für Stiche, Tinte und Schrift.</dd>
+        <dt>Foto: Sticker mit weißem Rand</dt>
+        <dd>Holt einen fotografierten Sticker samt seinem Rand aus dem Bild.</dd>
+        <dt>Nicht freistellen</dt>
+        <dd>Lässt das Bild, wie es ist, zum Beispiel bei Fotos.</dd>
+      </dl>
+      <p>Mit <strong>Stärke</strong> legst du fest, wie viel wegfällt.</p>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/04-freigestellt.png') }}" alt="Freigestellter Pilz mit weißem Rand und Schnittkontur" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="form">
+      <h2>5. Form und Größe</h2>
+      <div class="pair">
+        <div>
+          <ul>
+            <li><strong>Kontur</strong> folgt dem Motiv, <strong>Eckig</strong> hat runde Ecken, <strong>Rund</strong> ist ein Kreis.</li>
+            <li><strong>Breite in mm</strong> ist die Breite des fertigen Stickers samt Rand. Die Höhe ergibt sich daraus und steht rechts unter der Vorschau.</li>
+            <li><strong>Rand</strong> ist der Abstand zwischen Motiv und Schnitt, <strong>Randfarbe</strong> seine Farbe.</li>
+            <li><strong>Lücken schließen</strong> verbindet einzelne Teile und glättet enge Buchten.</li>
+          </ul>
+        </div>
+      <figure class="narrow">
+        <img src="{{ url_for('static', filename='tutorial/05-form.png') }}" alt="Einstellungen für Form, Breite, Rand und Randfarbe" loading="lazy">
+      </figure>
+      </div>
+      <p class="tip">Hat dein Bild schon einen weißen Stickerrand, stellt das Tool den Rand beim Laden auf 0.</p>
+    </section>
+
+    <section id="text">
+      <h2>6. Text hinzufügen</h2>
+      <ol>
+        <li>Text eintippen, Schrift, Farbe und Größe wählen.</li>
+        <li><strong>Gerade</strong>, <strong>Bogen oben</strong> oder <strong>Bogen unten</strong> einstellen.</li>
+        <li><strong>Text hinzufügen</strong> klicken. Geraden Text verschiebst du mit der Maus, Bogentext drehst du durch Ziehen um die Mitte.</li>
+      </ol>
+      <p>
+        Die Schnittkontur schließt den Text ein. Liegt er zu weit vom Motiv weg, zerfällt sie
+        in zwei Teile: dann Text näher heranrücken oder <strong>Lücken schließen</strong> erhöhen.
+      </p>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/06-text.png') }}" alt="Pilz mit Bogentext Glückspilz, gemeinsam von einer Kontur umschlossen" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="download">
+      <h2>7. Dateien herunterladen</h2>
+      <div class="pair">
+        <div>
+          <p>Für einen ganzen Bogen brauchst du zwei Dateien:</p>
+          <ol>
+            <li><strong>Druckbogen (PDF)</strong>: so viele Sticker, wie auf A4 passen.</li>
+            <li><strong>Schnittkonturen (SVG)</strong>: die Schnittlinien an denselben Stellen.</li>
+          </ol>
+          <p>
+            Die <strong>Konturlinie</strong> hilft Schneideplottern mit Scanner, die Kante zu finden.
+            Die <strong>Passermarken</strong> brauchst du, um Druck und Schnittdatei anzugleichen.
+          </p>
+          <p>Unter <strong>Einzeln</strong> gibt es den Sticker als transparentes PNG und seine Schnittkontur als SVG.</p>
+          <p class="tip">Lade beide Bogendateien direkt nacheinander herunter und ändere dazwischen nichts, sonst passen sie nicht zusammen.</p>
+        </div>
+      <figure class="narrow">
+        <img src="{{ url_for('static', filename='tutorial/07-download.png') }}" alt="Vorschau, Stickergröße und Download-Knöpfe" loading="lazy">
+      </figure>
+      </div>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/08-bogen.png') }}" alt="Links der Druckbogen, rechts die Schnittkonturen mit denselben Positionen" loading="lazy">
+        <figcaption>Links Druckbogen, rechts Schnittkonturen</figcaption>
+      </figure>
+    </section>
+
+    <section id="schneiden">
+      <h2>8. Drucken und schneiden</h2>
+      <ol>
+        <li>Das PDF in <strong>Originalgröße (100 %)</strong> drucken, ohne „An Seite anpassen“.</li>
+        <li>Nachmessen: Die Mitten der beiden oberen Passermarken liegen <strong>196 mm</strong> auseinander, die der beiden linken <strong>283 mm</strong>.</li>
+        <li>Die Schnittdatei im Programm deines Plotters öffnen und als Ganzes verschieben und drehen, bis die roten Marken auf den gedruckten liegen. Oben links ist ein Quadrat, in den anderen Ecken ein Kreis.</li>
+        <li>Die Marken löschen oder vom Schnitt ausnehmen, sonst werden sie mitgeschnitten.</li>
+        <li>Mit einem einzelnen Bogen testen, dann die ganze Auflage schneiden.</li>
+      </ol>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/09-passermarken.png') }}" alt="Passermarke oben links, links verschoben und rechts deckungsgleich" loading="lazy">
+        <figcaption>Links noch verschoben, rechts richtig ausgerichtet</figcaption>
+      </figure>
+    </section>
+
+    <section id="handy">
+      <h2>9. Auf dem Handy</h2>
+      <p>
+        Die Arbeitsfläche steht oben, die Werkzeuge darunter. Mit einem Finger verschiebst du,
+        mit zwei Fingern zoomst und drehst du das ausgewählte Objekt.
+      </p>
+      <figure class="phone">
+        <img src="{{ url_for('static', filename='tutorial/10-handy.png') }}" alt="Editor in der Handy-Ansicht" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="hilfe">
+      <h2>10. Wenn etwas nicht passt</h2>
+      <dl>
+        <dt>„Die Kontur zerfällt in … Teile“</dt>
+        <dd>„Lücken schließen“ oder den Rand erhöhen. Stören Reste vom Hintergrund, hilft ein engerer Ausschnitt oder mehr „Stärke“.</dd>
+        <dt>Zwischen den Linien bleibt Papierfarbe stehen</dt>
+        <dd>„Hintergrund außen und innen“ oder „Zeichnung auf Papier“ wählen.</dd>
+        <dt>Das Motiv bekommt Löcher</dt>
+        <dd>Weniger „Stärke“ einstellen oder nur „Hintergrund außen“ entfernen.</dd>
+        <dt>„… nur … dpi und wird unscharf“</dt>
+        <dd>Das Bild hat zu wenig Pixel für diese Größe. Kleiner drucken oder einen größeren Ausschnitt wählen.</dd>
+        <dt>Zwei Marken passen, die anderen nicht</dt>
+        <dd>Der Maßstab stimmt nicht. Meist wurde nicht mit 100 % gedruckt.</dd>
+      </dl>
+    </section>
+
+    <p class="back"><a class="button primary" href="{{ url_for('index') }}">Jetzt ausprobieren</a></p>
+  </main>
+</body>
+</html>

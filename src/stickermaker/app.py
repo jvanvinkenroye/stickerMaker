@@ -9,6 +9,10 @@ def create_app() -> Flask:
     def index() -> ResponseReturnValue:
         return render_template("index.html")
 
+    @app.get("/anleitung")
+    def anleitung() -> ResponseReturnValue:
+        return render_template("anleitung.html")
+
     @app.get("/healthz")
     def healthz() -> ResponseReturnValue:
         return {"status": "ok"}

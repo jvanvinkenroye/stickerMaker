@@ -1,0 +1,90 @@
+# Screenshots fuer die Anleitung (/anleitung) erzeugen, aus dem Projektverzeichnis:
+#   uvx shot-scraper install                                   # einmalig
+#   uv sync && uvx shot-scraper multi docs/tutorial/shots.yml --retina
+# Jeder Eintrag laedt den Editor neu und stellt per helper.js einen Zustand her.
+
+# Als Liste und direkt mit dem venv-Python: shot-scraper beendet nur den gestarteten
+# Prozess. Mit einer Shell oder `uv run` dazwischen bliebe der Server zurueck.
+- server: [.venv/bin/python, docs/tutorial/serve.py]
+
+- output: src/stickermaker/static/tutorial/01-uebersicht.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('start'))
+
+- output: src/stickermaker/static/tutorial/02-bild.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('upload'))
+
+- output: src/stickermaker/static/tutorial/03-ausschnitt.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('crop'))
+  selector: "#crop-dialog"
+  padding: 8
+
+- output: src/stickermaker/static/tutorial/04-freigestellt.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('cropped'))
+
+- output: src/stickermaker/static/tutorial/05-form.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('shape'))
+  selector: "#sticker-options"
+  padding: 8
+
+- output: src/stickermaker/static/tutorial/06-text.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('text'))
+
+- output: src/stickermaker/static/tutorial/07-download.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('final'))
+  selectors:
+  - .preview .preview-frame
+  - "#download-contour"
+  padding: 8
+
+- output: src/stickermaker/static/tutorial/08-bogen.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('sheets'))
+  selector: "#tutorial-demo"
+  padding: 0
+
+- output: src/stickermaker/static/tutorial/09-passermarken.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('marks'))
+  selector: "#tutorial-demo"
+  padding: 0
+
+- output: src/stickermaker/static/tutorial/10-handy.png
+  url: http://127.0.0.1:5099/
+  width: 390
+  height: 844
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('final'))

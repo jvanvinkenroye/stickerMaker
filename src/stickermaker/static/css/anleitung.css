@@ -1,0 +1,76 @@
+body.doc { background: var(--bg); }
+
+a.button {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+}
+a.button.primary { background: var(--accent); color: #fff; }
+a.button.primary:hover { background: var(--accent-dark); }
+
+.tutorial {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.2rem 4rem;
+  line-height: 1.6;
+}
+.tutorial h1 { font-size: 2rem; margin: 0 0 0.5rem; }
+.tutorial h2 {
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  margin: 0 0 0.6rem;
+}
+.tutorial h3 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+.lead { font-size: 1.1rem; color: var(--muted); }
+
+.tutorial section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.4rem 1.5rem;
+  margin: 1.5rem 0;
+  scroll-margin-top: 1rem;
+}
+.tutorial ol { padding-left: 1.3rem; }
+.tutorial li + li { margin-top: 0.3rem; }
+
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1.5rem; }
+.toc ol { columns: 2; margin: 0; }
+.toc a { color: var(--ink); }
+
+figure { margin: 1rem 0 0; }
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.4rem; text-align: center; }
+figure.medium { max-width: 420px; margin-inline: auto; }
+figure.small { max-width: 300px; margin-inline: auto; }
+figure.phone { max-width: 300px; margin-inline: auto; }
+
+.pair { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; align-items: start; }
+
+.tip {
+  border-left: 4px solid var(--accent);
+  background: #fdf3f2;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0 6px 6px 0;
+}
+
+.back { text-align: center; margin-top: 2rem; }
+
+@media (max-width: 720px) {
+  .toc ol { columns: 1; }
+  .pair { grid-template-columns: 1fr; }
+  .tutorial section { padding: 1rem; }
+}
+
+.tutorial dt { font-weight: 600; margin-top: 0.8rem; }
+.tutorial dd { margin: 0.2rem 0 0; }

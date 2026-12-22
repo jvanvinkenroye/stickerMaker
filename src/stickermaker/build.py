@@ -11,12 +11,17 @@ from stickermaker.app import create_app
 
 def build(target: Path) -> None:
     app = create_app()
-    with app.test_request_context():
-        html = render_template("index.html")
-    # Pages liefert unter /<repo>/ aus, deshalb relative statt absoluter Pfade.
-    html = html.replace('"/static/', '"static/')
     target.mkdir(parents=True, exist_ok=True)
-    (target / "index.html").write_text(html, encoding="utf-8")
+    for page in ("index.html", "anleitung.html"):
+        with app.test_request_context():
+            html = render_template(page)
+        # Pages liefert unter /<repo>/ aus, deshalb relative statt absoluter Pfade.
+        html = (
+            html.replace('"/static/', '"static/')
+            .replace('href="/anleitung"', 'href="anleitung.html"')
+            .replace('href="/"', 'href="./"')
+        )
+        (target / page).write_text(html, encoding="utf-8")
     shutil.copytree(
         Path(app.root_path) / "static", target / "static", dirs_exist_ok=True
     )
