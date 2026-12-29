@@ -21,9 +21,9 @@ export async function exportPng(editor, sticker, name) {
   download(await setPngDpi(blob, EXPORT_DPI), `${baseName(name, sticker)}_sticker.png`);
 }
 
-export function exportContour(sticker, name) {
+export function exportContour(sticker, { redCut }, name) {
   downloadSvg(
-    cutSvg(sticker.widthMm, sticker.heightMm, [sticker.ringsMm]),
+    cutSvg(sticker.widthMm, sticker.heightMm, [sticker.ringsMm], { redCut }),
     `${baseName(name, sticker)}_kontur.svg`,
   );
 }
@@ -40,7 +40,7 @@ export async function exportSheetPdf(editor, sticker, sheet, name) {
 
 export function exportSheetCut(sticker, sheet, name) {
   downloadSvg(
-    sheetCutSvg(sticker.ringsMm, sticker.heightMm, layoutFor(sticker, sheet)),
+    sheetCutSvg(sticker.ringsMm, sticker.heightMm, layoutFor(sticker, sheet), sheet.redCut),
     `a4_${baseName(name, sticker)}_schnitt.svg`,
   );
 }
