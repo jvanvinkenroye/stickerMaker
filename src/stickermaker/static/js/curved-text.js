@@ -10,20 +10,25 @@ export const CURVE_DEFAULTS = {
   spacing: 2, // zusaetzlicher Buchstabenabstand in px
 };
 
-// spec: { text, fontFamily, fill, fontSize, side, radiusPct, offsetDeg, spacing }
+// Umrandung aussen um die Schrift. Fabric zeichnet Striche mittig auf die Kante, die
+// innere Haelfte verdeckt die Fuellung.
+export function outlineProps({ outline = 0, outlineColor = null }) {
+  return outline > 0
+    ? { stroke: outlineColor, strokeWidth: 2 * outline, paintFirst: "stroke", strokeLineJoin: "round" }
+    : { stroke: null, strokeWidth: 0 };
+}
+
+// spec: { text, fontFamily, fill, fontSize, outline, outlineColor, side, radiusPct, offsetDeg, spacing }
 // center: Mittelpunkt des Kreises in Canvas-Koordinaten, safeRadius: Radius in px
 export function buildCurvedText(spec, center, safeRadius) {
   // Ein Bogen hat nur eine Zeile.
-  const chars = [...spec.text.trim().replace(/\s*\n\s*/g, " ")].map(
-    (ch) =>
-      new FabricText(ch, {
-        fontFamily: spec.fontFamily,
-        fontSize: spec.fontSize,
-        fill: spec.fill,
-        originX: "center",
-        originY: "center",
-      }),
-  );
+  const letters = [...spec.text.trim().replace(/\s*\n\s*/g, " ")];
+  const { fontFamily, fontSize, fill } = spec;
+  const create = (ch, extra) =>
+    new FabricText(ch, {
+      fontFamily, fontSize, fill, strokeWidth: 0, originX: "center", originY: "center", ...extra,
+    });
+  const chars = letters.map((ch) => create(ch));
   if (!chars.length) return null;
 
   // Aussenkante der Schrift liegt auf dem gewaehlten Radius, damit "100 %" genau
@@ -51,7 +56,11 @@ export function buildCurvedText(spec, center, safeRadius) {
     });
   });
 
-  return new Group(chars, {
+  // Alle Umrandungen unter alle Buchstaben, sonst verdecken sie den Nachbarn.
+  const outlines = spec.outline > 0
+    ? chars.map(({ text, left, top: y, angle }) => create(text, { left, top: y, angle, fill: spec.outlineColor, ...outlineProps(spec) }))
+    : [];
+  return new Group([...outlines, ...chars], {
     curvedText: { ...spec },
     // Bogentext wird ueber Seitenleiste und Ziehen (= Drehen um die Mitte) bedient;
     // freies Verschieben/Skalieren wuerde ihn vom Kreis loesen.

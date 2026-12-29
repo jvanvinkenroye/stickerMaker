@@ -21,8 +21,9 @@ function describe(obj) {
     const { original, crop, cutoutSettings } = obj;
     return { kind: "image", original, crop, cutoutSettings: { ...cutoutSettings }, place: placement(obj) };
   }
-  const { text, fontFamily, fill, fontSize } = obj;
-  return { kind: "text", text, style: { fontFamily, fill, fontSize }, place: placement(obj) };
+  const { text, fontFamily, fill, fontSize, outline, outlineColor } = obj;
+  const style = { fontFamily, fill, fontSize, outline, outlineColor };
+  return { kind: "text", text, style, place: placement(obj) };
 }
 
 export const snapshot = (editor) => editor.contentObjects().map(describe);

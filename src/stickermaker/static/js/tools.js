@@ -276,6 +276,8 @@ const textStyle = () => ({
   fontFamily: $("font").value,
   fill: $("text-color").value,
   fontSize: Number($("text-size").value),
+  outline: Number($("outline").value),
+  outlineColor: $("outline-color").value,
 });
 
 const curveSettings = () => ({
@@ -308,10 +310,7 @@ function applyToActiveText(props) {
     editor.updateCurvedText(t, props);
     return;
   }
-  t.set(props);
-  t.setCoords();
-  editor.canvas.requestRenderAll();
-  editor.emitChange();
+  editor.styleText(t, props);
 }
 
 $("text-value").addEventListener("input", (e) => {
@@ -320,6 +319,10 @@ $("text-value").addEventListener("input", (e) => {
 $("font").addEventListener("change", (e) => applyToActiveText({ fontFamily: e.target.value }));
 $("text-color").addEventListener("input", (e) => applyToActiveText({ fill: e.target.value }));
 $("text-size").addEventListener("input", (e) => applyToActiveText({ fontSize: Number(e.target.value) }));
+$("outline").addEventListener("input", (e) => applyToActiveText({
+  outline: Number(e.target.value), outlineColor: $("outline-color").value,
+}));
+$("outline-color").addEventListener("input", (e) => applyToActiveText({ outlineColor: e.target.value }));
 for (const [id, key] of [
   ["curve-radius", "radiusPct"], ["curve-offset", "offsetDeg"], ["curve-spacing", "spacing"],
 ]) {
@@ -355,6 +358,8 @@ function syncTextControls() {
   $("font").value = props.fontFamily;
   $("text-color").value = props.fill;
   $("text-size").value = Math.round(props.fontSize);
+  $("outline").value = props.outline ?? 0;
+  if (props.outlineColor) $("outline-color").value = props.outlineColor;
   document.querySelector(
     `input[name="text-shape"][value="${curved ? curved.side : "straight"}"]`,
   ).checked = true;

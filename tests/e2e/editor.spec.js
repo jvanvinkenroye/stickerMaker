@@ -344,3 +344,50 @@ test("Fehlermeldung uebersteht eine ausstehende Neuberechnung", async ({ page })
   await setRange(page, "#margin", 4);
   await expect(page.locator("#status")).not.toContainText("Projektdatei");
 });
+
+// Anzahl Pixel einer Farbe im gerenderten Inhalt.
+const pixelsOf = (page, color) =>
+  page.evaluate((rgb) => {
+    const e = window.stickerEditor;
+    const el = e.render(e.contentRect(), 1);
+    const { data } = el.getContext("2d").getImageData(0, 0, el.width, el.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] > 250 && rgb.every((v, c) => Math.abs(data[i + c] - v) < 6)) n++;
+    }
+    return n;
+  }, color);
+
+for (const shape of ["straight", "top"]) {
+  test(`Schriftrand liegt aussen und verdeckt keine Buchstaben (${shape})`, async ({ page }) => {
+    const [black, green] = [[17, 17, 17], [0, 255, 0]];
+    await textShape(page, shape);
+    await addText(page, "WAVE");
+    const letters = await pixelsOf(page, black);
+    const width = await page.evaluate(() => window.stickerEditor.contentRect().width);
+    await page.locator("#outline-color").fill("#00ff00");
+    expect(await pixelsOf(page, green)).toBe(0);
+    await setRange(page, "#outline", 8);
+    expect(await pixelsOf(page, green)).toBeGreaterThan(1000);
+    // Etwas mehr ist normal: geglaettete Kanten waren ohne Rand halb durchsichtig.
+    const outlined = await pixelsOf(page, black);
+    expect(outlined).toBeGreaterThan(letters * 0.98);
+    expect(outlined).toBeLessThan(letters * 1.1);
+    const wider = await page.evaluate(() => window.stickerEditor.contentRect().width);
+    expect(wider - width).toBeGreaterThan(12);
+
+    // Bleibt beim Wechsel der Textform erhalten und laesst sich zuruecknehmen.
+    await textShape(page, shape === "top" ? "straight" : "top");
+    expect(await pixelsOf(page, green)).toBeGreaterThan(1000);
+    await expect(page.locator("#outline")).toHaveValue("8");
+    await page.click("#clear");
+    await page.click("#undo");
+    expect(await pixelsOf(page, green)).toBeGreaterThan(1000);
+    await page.evaluate(() => {
+      const { canvas } = window.stickerEditor;
+      canvas.setActiveObject(canvas.getObjects()[0]);
+    });
+    await setRange(page, "#outline", 0);
+    expect(await pixelsOf(page, green)).toBe(0);
+  });
+}

@@ -1,7 +1,7 @@
 // Fabric.js wird als UMD-Bundle geladen und haengt am globalen Objekt.
 const { Canvas, Control, FabricImage, IText, Point, cache, controlsUtils } = window.fabric;
 
-import { buildCurvedText } from "./curved-text.js";
+import { buildCurvedText, outlineProps } from "./curved-text.js";
 
 // Feste Pixelgroesse der Arbeitsflaeche. Sie hat keine eigene mm-Groesse: der Massstab
 // ergibt sich aus der gewaehlten Stickerbreite (siehe sticker.js).
@@ -259,17 +259,28 @@ export class StickerEditor {
     return obj;
   }
 
-  createText(text, { fontFamily, fill, fontSize }) {
+  createText(text, { fontFamily, fill, fontSize, outline = 0, outlineColor = null }) {
     return new IText(text, {
       fontFamily,
       fill,
       fontSize,
+      outline,
+      outlineColor,
+      ...outlineProps({ outline, outlineColor }),
       textAlign: "center",
       originX: "center",
       originY: "center",
       left: CENTER,
       top: CENTER,
     });
+  }
+
+  styleText(obj, props) {
+    obj.set(props);
+    obj.set(outlineProps(obj));
+    obj.setCoords();
+    this.canvas.requestRenderAll();
+    this.emitChange();
   }
 
   buildCurved(spec) {
@@ -303,9 +314,10 @@ export class StickerEditor {
   // in `straight`, wo der gerade Text stand.
   convertText(obj, curve) {
     if (curve) {
-      const { text, fontFamily, fill, fontSize, scaleY, left, top, angle } = obj;
+      const { text, fontFamily, fill, fontSize, outline, outlineColor, scaleY, left, top, angle } = obj;
       const next = this.buildCurved({
-        text, fontFamily, fill, fontSize: fontSize * scaleY, straight: { left, top, angle }, ...curve,
+        text, fontFamily, fill, fontSize: fontSize * scaleY, outline: outline * scaleY, outlineColor,
+        straight: { left, top, angle }, ...curve,
       });
       return next ? this.replaceObject(obj, next) : obj;
     }

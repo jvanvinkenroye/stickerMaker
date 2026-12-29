@@ -105,8 +105,9 @@ async function withText() {
   img.set({ top: 305 });
   img.setCoords();
   deselect();
-  setValue("text-size", 84);
+  setValue("text-size", 80);
   setValue("text-color", "#2b2230");
+  setValue("outline", 6);
   setValue("font", "Anton, Impact, sans-serif");
   setValue("curve-radius", 92);
   $("text-value").value = "GLÜCKSPILZ";

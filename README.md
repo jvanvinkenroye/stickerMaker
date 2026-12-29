@@ -23,7 +23,8 @@ lokal unter `/anleitung`. In Kürze:
 
 1. **Bild** wählen, einen **Ausschnitt** festlegen (Rechteck, Ellipse oder Freihand) und
    bei Bedarf freistellen (Hintergrund, Zeichnung auf Papier oder
-   Foto eines Stickers mit weißem Rand), **Text** ergänzen.
+   Foto eines Stickers mit weißem Rand), **Text** ergänzen,
+   auf Wunsch mit andersfarbiger **Umrandung**.
 2. **Form** wählen: Kontur, eckig mit runden Ecken oder rund. Breite und Rand in mm.
    Zerfällt die Kontur in mehrere Teile, „Lücken schließen“ erhöhen.
 3. **Druckbogen (PDF)** in Originalgröße (100 %) drucken. Die graue Linie macht die
