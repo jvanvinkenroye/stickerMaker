@@ -327,3 +327,20 @@ test("Bedienelemente bleiben in ihrer Leiste", async ({ page }) => {
     expect(outside, `${width} px`).toEqual([]);
   }
 });
+
+test("Fehlermeldung uebersteht eine ausstehende Neuberechnung", async ({ page }) => {
+  await addImage(page);
+  await page.evaluate(async () => {
+    const files = new DataTransfer();
+    files.items.add(new File(["kein json"], "x.json"));
+    const input = document.getElementById("open-project");
+    input.files = files.files;
+    window.stickerEditor.emitChange();
+    input.dispatchEvent(new Event("change"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+  await expect(page.locator("#status")).toContainText("keine gültige Projektdatei");
+  // Die naechste Aenderung raeumt sie weg.
+  await setRange(page, "#margin", 4);
+  await expect(page.locator("#status")).not.toContainText("Projektdatei");
+});

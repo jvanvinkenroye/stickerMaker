@@ -26,6 +26,7 @@ const formatMm = (mm) => mm.toLocaleString("de-DE", { maximumFractionDigits: 1 }
 
 let sticker = null;
 let notice = ""; // Hinweis zum zuletzt geladenen Bild
+let failure = ""; // Fehlermeldung, gilt bis zur naechsten Aenderung
 
 const stickerOptions = () => ({
   shape: checked("shape"),
@@ -51,6 +52,7 @@ function imageDpi() {
 }
 
 function status() {
+  if (failure) return failure;
   if (!editor.contentObjects().length) return "Bild oder Text hinzufügen, die Kontur entsteht von selbst.";
   const { widthMm, marginMm } = stickerOptions();
   if (!(widthMm - 2 * marginMm >= 5)) return "Die Breite ist zu klein für diesen Rand.";
@@ -89,8 +91,14 @@ function refresh() {
   for (const id of ["download-pdf", "download-cut"]) $(id).disabled = !count;
 }
 
+function fail(message) {
+  failure = message;
+  $("status").textContent = status();
+}
+
 let timer = 0;
 function scheduleRefresh() {
+  failure = "";
   clearTimeout(timer);
   timer = setTimeout(refresh, 80);
 }
@@ -156,7 +164,7 @@ async function loadFile(file) {
   try {
     original = await readImage(file);
   } catch {
-    $("status").textContent = `„${file.name}“ lässt sich in diesem Browser nicht öffnen.`;
+    fail(`„${file.name}“ lässt sich in diesem Browser nicht öffnen.`);
     return;
   }
   const source = cropPixels(original, null);
@@ -448,7 +456,7 @@ $("save-project").addEventListener("click", async () => {
     savedKey = key;
   } catch (err) {
     console.error(err);
-    $("status").textContent = "Das Projekt konnte nicht gespeichert werden.";
+    fail("Das Projekt konnte nicht gespeichert werden.");
   }
 });
 
@@ -463,7 +471,7 @@ async function openProject(file) {
     scheduleRefresh();
   } catch (err) {
     console.error(err);
-    $("status").textContent = `„${file.name}“ ist keine gültige Projektdatei.`;
+    fail(`„${file.name}“ ist keine gültige Projektdatei.`);
   }
 }
 $("open-project").addEventListener("change", (e) => {
@@ -505,7 +513,7 @@ function onExport(id, run) {
       await run(sticker, fileName());
     } catch (err) {
       console.error(err);
-      $("status").textContent = "Der Export ist fehlgeschlagen.";
+      fail("Der Export ist fehlgeschlagen.");
     }
   });
 }
