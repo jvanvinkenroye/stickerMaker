@@ -1,5 +1,5 @@
 import {
-  buildPdf, canvasToFlateRgb, cutSvg, sheetContent, sheetCutSvg, sheetLayout,
+  buildPdf, canvasToFlateRgb, cutPdf, cutSvg, sheetContent, sheetCutPdf, sheetCutSvg, sheetLayout,
 } from "./sheet.js";
 import { BLEED_MM, renderSticker } from "./sticker.js";
 
@@ -21,10 +21,12 @@ export async function exportPng(editor, sticker, name) {
   download(await setPngDpi(blob, EXPORT_DPI), `${baseName(name, sticker)}_sticker.png`);
 }
 
-export function exportContour(sticker, { redCut }, name) {
-  downloadSvg(
-    cutSvg(sticker.widthMm, sticker.heightMm, [sticker.ringsMm], { redCut }),
-    `${baseName(name, sticker)}_kontur.svg`,
+// Schnittdateien gibt es als "svg" oder "pdf" mit denselben Linien.
+export function exportContour(sticker, { redCut }, name, format) {
+  const args = [sticker.widthMm, sticker.heightMm, [sticker.ringsMm], { redCut }];
+  download(
+    format === "pdf" ? cutPdf(...args) : svgBlob(cutSvg(...args)),
+    `${baseName(name, sticker)}_kontur.${format}`,
   );
 }
 
@@ -38,16 +40,15 @@ export async function exportSheetPdf(editor, sticker, sheet, name) {
   download(buildPdf({ image, content }), `a4_${baseName(name, sticker)}_druck.pdf`);
 }
 
-export function exportSheetCut(sticker, sheet, name) {
-  downloadSvg(
-    sheetCutSvg(sticker.ringsMm, sticker.heightMm, layoutFor(sticker, sheet), sheet.redCut),
-    `a4_${baseName(name, sticker)}_schnitt.svg`,
+export function exportSheetCut(sticker, sheet, name, format) {
+  const args = [sticker.ringsMm, sticker.heightMm, layoutFor(sticker, sheet), sheet.redCut];
+  download(
+    format === "pdf" ? sheetCutPdf(...args) : svgBlob(sheetCutSvg(...args)),
+    `a4_${baseName(name, sticker)}_schnitt.${format}`,
   );
 }
 
-function downloadSvg(text, filename) {
-  download(new Blob([text], { type: "image/svg+xml" }), filename);
-}
+const svgBlob = (text) => new Blob([text], { type: "image/svg+xml" });
 
 export function download(blob, filename) {
   const url = URL.createObjectURL(blob);

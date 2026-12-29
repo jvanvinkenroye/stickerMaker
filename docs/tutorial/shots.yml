@@ -61,7 +61,7 @@
   javascript: import('/tutorial-helper.js').then((m) => m.step('final'))
   selectors:
   - .preview .preview-frame
-  - "#download-contour"
+  - "#download-contour-pdf"
   padding: 8
 
 - output: src/stickermaker/static/tutorial/08-bogen.png

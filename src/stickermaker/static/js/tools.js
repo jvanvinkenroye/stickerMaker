@@ -14,7 +14,8 @@ const { FabricImage, IText } = window.fabric;
 const $ = (id) => document.getElementById(id);
 const MIN_DPI = 200;
 const PREVIEW_PX = 480;
-const EXPORT_BUTTONS = ["download-pdf", "download-cut", "download-png", "download-contour"];
+const SHEET_BUTTONS = ["download-pdf", "download-cut", "download-cut-pdf"];
+const SINGLE_BUTTONS = ["download-png", "download-contour", "download-contour-pdf"];
 
 const editor = new StickerEditor($("editor"));
 window.stickerEditor = editor; // fuer Debugging und Browser-Tests
@@ -87,8 +88,8 @@ function refresh() {
     const el = renderSticker(editor, sticker, { dpi: (PREVIEW_PX * 25.4) / longest });
     $("preview").src = el.toDataURL("image/png");
   }
-  for (const id of EXPORT_BUTTONS) $(id).disabled = !sticker;
-  for (const id of ["download-pdf", "download-cut"]) $(id).disabled = !count;
+  for (const id of SINGLE_BUTTONS) $(id).disabled = !sticker;
+  for (const id of SHEET_BUTTONS) $(id).disabled = !count;
 }
 
 function fail(message) {
@@ -523,9 +524,11 @@ function onExport(id, run) {
   });
 }
 onExport("download-pdf", (s, name) => exportSheetPdf(editor, s, sheetOptions(), name));
-onExport("download-cut", (s, name) => exportSheetCut(s, sheetOptions(), name));
+onExport("download-cut", (s, name) => exportSheetCut(s, sheetOptions(), name, "svg"));
+onExport("download-cut-pdf", (s, name) => exportSheetCut(s, sheetOptions(), name, "pdf"));
 onExport("download-png", (s, name) => exportPng(editor, s, name));
-onExport("download-contour", (s, name) => exportContour(s, sheetOptions(), name));
+onExport("download-contour", (s, name) => exportContour(s, sheetOptions(), name, "svg"));
+onExport("download-contour-pdf", (s, name) => exportContour(s, sheetOptions(), name, "pdf"));
 
 // --- Responsives Canvas ----------------------------------------------------
 
