@@ -232,3 +232,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 #crop-dialog { border: 0; border-radius: 10px; padding: 1.2rem; max-width: 95vw; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
 #crop-dialog::backdrop { background: rgba(20, 24, 30, 0.55); }
 #crop-canvas { display: block; margin: 0.8rem auto; touch-action: none; cursor: crosshair; }
+
+/* Unsichtbar, aber anders als `hidden` per Tastatur erreichbar. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+.dropzone, .file-button { position: relative; }
+.dropzone:focus-within, .file-button:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.file-button { padding: 0.45rem 0.8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; text-align: center; }
+.file-button:hover { border-color: var(--muted); }
+.topbar button, .file-button { white-space: nowrap; }
+@media (max-width: 1100px) { .topbar { flex-wrap: wrap; gap: 0.5rem; } }
+@media (max-width: 720px) { .file-button { flex: 1 1 auto; min-height: 44px; display: grid; place-items: center; } }
+.brand { white-space: nowrap; }
+.topbar { gap: 0.6rem; }
+.row > select { min-width: 0; }
+.row > input[type="color"] { flex: none; }
+.slider input[type="color"] { flex: none; }

@@ -21,7 +21,11 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy src tests
       - run: uv run pytest
+      - run: npm ci
+      - run: npm run lint
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
       - run: uv run python -m stickermaker.build dist
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

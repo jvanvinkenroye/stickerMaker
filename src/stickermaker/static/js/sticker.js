@@ -4,6 +4,7 @@ import {
 } from "./contour.js";
 
 const MASK_PX = 700; // laengste Seite der Maske fuer die Konturberechnung
+const FIELD_PX = 1000; // dasselbe samt Rand; begrenzt die Rechenzeit bei kleinen Stickern
 const ALPHA_MIN = 64;
 const TOLERANCE_MM = 0.03;
 // Lose Teile unter 2 mm Durchmesser sind Staub oder lassen sich nicht sinnvoll schneiden.
@@ -15,10 +16,19 @@ export const BLEED_MM = 1;
 const width = (b) => b.x1 - b.x0;
 const height = (b) => b.y1 - b.y0;
 
-function contentMask(editor) {
+// Bei kleinen Stickern mit breitem Rand besteht das Distanzfeld fast nur aus Rand.
+// Dann reicht eine groebere Maske, die Aufloesung in Pixel pro mm bleibt hoch genug.
+function maskSize(rect, { shape, widthMm, marginMm, bridgeMm }) {
+  if (shape !== "contour") return MASK_PX;
+  const longestMm = ((widthMm - 2 * marginMm) * Math.max(rect.width, rect.height)) / rect.width;
+  const fieldMm = longestMm + 2 * (marginMm + bridgeMm);
+  return Math.min(MASK_PX, (FIELD_PX * longestMm) / fieldMm);
+}
+
+function contentMask(editor, options) {
   const rect = editor.contentRect();
   if (!rect) return null;
-  const scale = MASK_PX / Math.max(rect.width, rect.height);
+  const scale = maskSize(rect, options) / Math.max(rect.width, rect.height);
   const el = editor.render(rect, scale);
   const { data } = el.getContext("2d").getImageData(0, 0, el.width, el.height);
   const mask = new Uint8Array(el.width * el.height);
@@ -82,7 +92,7 @@ const SHAPES = { contour: contourRings, rect: rectRings, circle: circleRings };
 // options: { shape, widthMm, marginMm, bridgeMm, radiusMm, crop, fill }
 export function buildSticker(editor, options) {
   if (!(options.widthMm - 2 * options.marginMm >= 5)) return null;
-  const content = contentMask(editor);
+  const content = contentMask(editor, options);
   const shape = content && SHAPES[options.shape](content, options);
   if (!shape) return null;
 
@@ -106,6 +116,19 @@ export function buildSticker(editor, options) {
       ring.map((p) => ({ x: (p.x - bounds.x0) / pxPerMm, y: (p.y - bounds.y0) / pxPerMm })),
     ),
   };
+}
+
+// Zieht die Randpixel des Motivs um `distance` Pixel nach aussen.
+function drawSpread(ctx, art, distance) {
+  ctx.globalCompositeOperation = "destination-over"; // naehere Kopien liegen oben
+  const rounds = Math.max(1, Math.ceil(distance / 3));
+  for (let n = 1; n <= rounds; n++) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * 2 * Math.PI;
+      const r = (distance * n) / rounds;
+      ctx.drawImage(art, Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a)));
+    }
+  }
 }
 
 export function ringsPath(rings) {
@@ -149,6 +172,22 @@ export function renderSticker(editor, sticker, { dpi, bleedMm = 0 }) {
 
   const out = layer();
   paint(out.ctx, sticker.rings, sticker.fill, bleed);
+  if (marginMm === 0 && bleed > 0) {
+    // Endet das Motiv an der Schnittkante, setzen seine Randfarben den Beschnitt fort.
+    const spread = layer();
+    spread.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Etwas weiter als der Beschnitt, damit auch die Ecken gefuellt sind.
+    drawSpread(spread.ctx, art, bleed * scale * 1.5);
+    const mask = layer();
+    paint(mask.ctx, sticker.rings, "#000", bleed);
+    spread.ctx.globalCompositeOperation = "destination-in";
+    spread.ctx.drawImage(mask.el, 0, 0);
+    out.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    out.ctx.drawImage(spread.el, 0, 0);
+    out.ctx.setTransform(scale, 0, 0, scale, -crop.left * scale, -crop.top * scale);
+    // Durchsichtige Stellen im Sticker behalten die Randfarbe.
+    paint(out.ctx, sticker.rings, sticker.fill, 0);
+  }
   const motif = layer();
   // Ohne Rand muss auch das Motiv selbst in den Beschnitt laufen.
   paint(motif.ctx, sticker.clip ?? sticker.rings, "#000", marginMm > 0 ? 0 : bleed);

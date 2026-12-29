@@ -105,10 +105,11 @@ async function withText() {
   img.set({ top: 305 });
   img.setCoords();
   deselect();
-  setValue("text-size", 62);
+  setValue("text-size", 80);
   setValue("text-color", "#2b2230");
-  setValue("font", "Impact, 'Arial Black', sans-serif");
-  setValue("curve-radius", 94);
+  setValue("outline", 6);
+  setValue("font", "Anton, Impact, sans-serif");
+  setValue("curve-radius", 92);
   $("text-value").value = "GLÜCKSPILZ";
   pick("text-shape", "top");
   $("add-text").click();
@@ -212,6 +213,7 @@ const STEPS = {
 
 export async function step(name) {
   while (!window.stickerEditor) await sleep(20);
+  await document.fonts.ready;
   await STEPS[name]();
   await sleep(500); // Kontur und Vorschau werden leicht verzoegert berechnet
   return name;

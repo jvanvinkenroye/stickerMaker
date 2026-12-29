@@ -12,8 +12,11 @@ function edgeOffsets(w, h) {
   return out;
 }
 
-// Median des Bildrands: typische Papier- bzw. Hintergrundfarbe.
-function edgeColor(data, offsets) {
+// Median des Bildrands: typische Papier- bzw. Hintergrundfarbe. null, wenn der Rand
+// ueberwiegend transparent ist: dann gibt es keinen farbigen Hintergrund.
+function edgeColor(data, allOffsets) {
+  const offsets = allOffsets.filter((o) => data[o + 3] >= 128);
+  if (offsets.length * 2 < allOffsets.length) return null;
   return [0, 1, 2].map((c) => {
     const values = offsets.map((o) => data[o + c]).sort((a, b) => a - b);
     return values[values.length >> 1];
@@ -61,7 +64,8 @@ export function hasWhiteBorder({ data, width: w, height: h }) {
 function removeFlat(img, level, enclosed = false) {
   const { data, width: w, height: h } = img;
   const bg = edgeColor(data, edgeOffsets(w, h));
-  const isBackground = (i) => data[i * 4 + 3] < 8 || colorDistance(data, i * 4, bg) <= level;
+  const isBackground = (i) =>
+    data[i * 4 + 3] < 8 || (bg !== null && colorDistance(data, i * 4, bg) <= level);
   const outside = enclosed
     ? Uint8Array.from({ length: w * h }, (_, i) => (isBackground(i) ? 1 : 0))
     : floodFromEdges(w, h, isBackground);
@@ -134,7 +138,9 @@ function keepInsideWhiteBorder(img, level) {
 // Zeichnung oder Schrift auf Papier: nur die dunkle Farbe bleibt.
 function keepInk(img, level) {
   const { data, width: w, height: h } = img;
-  const paper = Math.max(1, luminance(edgeColor(data, edgeOffsets(w, h)), 0));
+  // Transparenter Rand: Die Zeichnung liegt gedacht auf weissem Papier.
+  const bg = edgeColor(data, edgeOffsets(w, h));
+  const paper = bg ? Math.max(1, luminance(bg, 0)) : 255;
   const threshold = 60 + 2 * level;
   for (let o = 0; o < data.length; o += 4) {
     const lum = (luminance(data, o) * 255) / paper;

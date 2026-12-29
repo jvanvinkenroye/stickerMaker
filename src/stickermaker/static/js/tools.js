@@ -1,18 +1,17 @@
-import { ringsBounds } from "./contour.js";
 import { chooseCrop } from "./crop.js";
 import { CURVE_DEFAULTS } from "./curved-text.js";
-import { CUTOUT_DEFAULT_LEVEL, cutout, hasWhiteBorder, suggestMode } from "./cutout.js";
+import { CUTOUT_DEFAULT_LEVEL, hasWhiteBorder, suggestMode } from "./cutout.js";
 import { CANVAS_PX, StickerEditor } from "./editor.js";
 import {
-  exportContour, exportPng, exportSheetCut, exportSheetPdf, layoutFor,
+  download, exportContour, exportPng, exportSheetCut, exportSheetPdf, layoutFor,
 } from "./export.js";
+import { cropPixels, readImage, renderCutout } from "./image.js";
+import { History, fromProjectFile, restore, snapshot, snapshotKey, toProjectFile } from "./project.js";
 import { buildSticker, renderSticker, ringsPath } from "./sticker.js";
 
 const { FabricImage, IText } = window.fabric;
 
 const $ = (id) => document.getElementById(id);
-const MAX_IMAGE_PX = 2400; // genuegt fuer 200 mm bei 300 dpi
-const MAX_ORIGINAL_AREA = 16e6; // groessere Canvas-Flaechen lehnt iOS ab
 const MIN_DPI = 200;
 const PREVIEW_PX = 480;
 const EXPORT_BUTTONS = ["download-pdf", "download-cut", "download-png", "download-contour"];
@@ -27,6 +26,7 @@ const formatMm = (mm) => mm.toLocaleString("de-DE", { maximumFractionDigits: 1 }
 
 let sticker = null;
 let notice = ""; // Hinweis zum zuletzt geladenen Bild
+let failure = ""; // Fehlermeldung, gilt bis zur naechsten Aenderung
 
 const stickerOptions = () => ({
   shape: checked("shape"),
@@ -52,6 +52,7 @@ function imageDpi() {
 }
 
 function status() {
+  if (failure) return failure;
   if (!editor.contentObjects().length) return "Bild oder Text hinzufügen, die Kontur entsteht von selbst.";
   const { widthMm, marginMm } = stickerOptions();
   if (!(widthMm - 2 * marginMm >= 5)) return "Die Breite ist zu klein für diesen Rand.";
@@ -90,8 +91,14 @@ function refresh() {
   for (const id of ["download-pdf", "download-cut"]) $(id).disabled = !count;
 }
 
+function fail(message) {
+  failure = message;
+  $("status").textContent = status();
+}
+
 let timer = 0;
 function scheduleRefresh() {
+  failure = "";
   clearTimeout(timer);
   timer = setTimeout(refresh, 80);
 }
@@ -110,7 +117,8 @@ function showValues() {
   }
 }
 
-$("sticker-options").addEventListener("input", () => {
+$("sticker-options").addEventListener("input", (e) => {
+  if (e.target.id === "margin") marginBefore = null; // von Hand gesetzt gilt
   notice = "";
   showShapeControls();
   showValues();
@@ -121,84 +129,42 @@ for (const id of ["spacing", "marks"]) $(id).addEventListener("change", schedule
 
 // --- Bild ------------------------------------------------------------------
 
-function newCanvas(width, height) {
-  const el = document.createElement("canvas");
-  el.width = Math.max(1, Math.round(width));
-  el.height = Math.max(1, Math.round(height));
-  const ctx = el.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingQuality = "high";
-  return { el, ctx };
-}
-
-// Original in voller Aufloesung, damit auch kleine Ausschnitte scharf bleiben.
-async function readImage(file) {
-  // Blob-URL statt Server-Upload: das Bild verlaesst den Browser nie.
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    // SVGs ohne feste Groesse melden 0; Vektoren immer gross rastern.
-    const w = img.naturalWidth || 1000;
-    const h = img.naturalHeight || 1000;
-    const limit = Math.sqrt(MAX_ORIGINAL_AREA / (w * h));
-    const scale = file.type === "image/svg+xml" ? limit : Math.min(1, limit);
-    const { el, ctx } = newCanvas(w * scale, h * scale);
-    ctx.drawImage(img, 0, 0, el.width, el.height);
-    return el;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-// Pixel des Ausschnitts (Rechteck um das Polygon), Grundlage fuers Freistellen.
-function cropPixels(original, crop) {
-  const box = crop
-    ? ringsBounds([crop.polygon])
-    : { x0: 0, y0: 0, x1: original.width, y1: original.height };
-  const w = box.x1 - box.x0;
-  const h = box.y1 - box.y0;
-  const scale = Math.min(1, MAX_IMAGE_PX / Math.max(w, h));
-  const { el, ctx } = newCanvas(w * scale, h * scale);
-  ctx.drawImage(original, box.x0, box.y0, w, h, 0, 0, el.width, el.height);
-  const polygon = crop?.polygon.map((p) => ({ x: (p.x - box.x0) * scale, y: (p.y - box.y0) * scale }));
-  return { pixels: ctx.getImageData(0, 0, el.width, el.height), polygon };
-}
-
-function renderCutout({ pixels, polygon }, { mode, level }) {
-  const { data, width, height } = cutout(pixels, mode, level);
-  const { el, ctx } = newCanvas(width, height);
-  ctx.putImageData(new ImageData(data, width, height), 0, 0);
-  if (polygon) {
-    ctx.globalCompositeOperation = "destination-in";
-    ctx.fill(new Path2D(ringsPath([polygon])));
-  }
-  return el;
-}
-
 // Bringt das Motiv seinen weissen Rand schon mit, waere ein zweiter zu viel.
+// marginBefore merkt sich den Wert, den die Automatik ueberschrieben hat.
 let marginBefore = null;
+function dropMargin() {
+  if ($("margin").value !== "0") marginBefore = $("margin").value;
+  $("margin").value = "0";
+  showValues();
+}
+function restoreMargin() {
+  if (marginBefore === null) return;
+  $("margin").value = marginBefore;
+  marginBefore = null;
+  showValues();
+}
 function adaptMargin(el) {
   notice = "";
   const pixels = el.getContext("2d").getImageData(0, 0, el.width, el.height);
   if (hasWhiteBorder(pixels)) {
-    if ($("margin").value !== "0") marginBefore = $("margin").value;
-    $("margin").value = "0";
+    dropMargin();
     notice = "Das Bild hat schon einen weißen Rand, deshalb steht „Rand“ auf 0.";
-  } else if (marginBefore !== null) {
-    $("margin").value = marginBefore;
-    marginBefore = null;
+  } else {
+    restoreMargin();
   }
-  showValues();
 }
 
 async function loadFile(file) {
+  if (file?.name.endsWith(".json")) {
+    await openProject(file);
+    return;
+  }
   if (!file?.type.startsWith("image/")) return;
   let original;
   try {
     original = await readImage(file);
   } catch {
-    $("status").textContent = `„${file.name}“ lässt sich in diesem Browser nicht öffnen.`;
+    fail(`„${file.name}“ lässt sich in diesem Browser nicht öffnen.`);
     return;
   }
   const source = cropPixels(original, null);
@@ -217,13 +183,15 @@ $("choose-crop").addEventListener("click", async () => {
   const crop = await chooseCrop(img.original, img.crop);
   if (crop === undefined) return;
   const source = cropPixels(img.original, crop);
-  // Am neuen Rand kann etwas anderes liegen als am Bildrand.
-  const cutoutSettings = { ...img.cutoutSettings, mode: suggestMode(source.pixels) };
+  // Am neuen Rand kann etwas anderes liegen als am Bildrand; eine eigene Wahl bleibt.
+  const cutoutSettings = { ...img.cutoutSettings };
+  if (!cutoutSettings.manual) cutoutSettings.mode = suggestMode(source.pixels);
+  const share = img.scaleX / editor.fitScale(img);
   Object.assign(img, { crop, source, cutoutSettings });
   const el = renderCutout(source, cutoutSettings);
   if (editor.contentObjects().length === 1) adaptMargin(el);
   editor.replaceImageElement(img, el);
-  editor.setImageScale(img, editor.fitScale(img));
+  editor.setImageScale(img, editor.fitScale(img) * share);
 });
 
 $("upload").addEventListener("change", (e) => {
@@ -231,18 +199,25 @@ $("upload").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
-for (const target of [$("dropzone"), $("stage")]) {
-  target.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    target.classList.add("dragging");
-  });
-  target.addEventListener("dragleave", () => target.classList.remove("dragging"));
-  target.addEventListener("drop", (e) => {
-    e.preventDefault();
-    target.classList.remove("dragging");
-    loadFile(e.dataTransfer.files[0]);
-  });
-}
+// Ablegen geht im ganzen Fenster: daneben geworfen, wuerde der Browser das Bild
+// sonst statt der App oeffnen.
+const dropTargets = [$("dropzone"), $("stage")];
+const showDragging = (on) => dropTargets.forEach((el) => el.classList.toggle("dragging", on));
+const hasFiles = (e) => e.dataTransfer?.types.includes("Files");
+document.addEventListener("dragover", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  showDragging(!$("crop-dialog").open);
+});
+document.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) showDragging(false);
+});
+document.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  showDragging(false);
+  if (!$("crop-dialog").open) loadFile(e.dataTransfer.files[0]);
+});
 
 // Ausgewaehltes Bild, sonst das oberste: so wirken die Regler auch ohne Auswahl.
 function targetImage() {
@@ -269,20 +244,23 @@ let cutoutTimer = 0;
 function applyCutout() {
   const img = targetImage();
   if (!img) return;
-  img.cutoutSettings = { mode: $("cutout-mode").value, level: Number($("cutout-level").value) };
+  img.cutoutSettings = {
+    ...img.cutoutSettings, mode: $("cutout-mode").value, level: Number($("cutout-level").value),
+  };
+  img.cutoutPending = true;
   clearTimeout(cutoutTimer);
   cutoutTimer = setTimeout(() => {
-    const { mode, level } = img.cutoutSettings;
-    editor.replaceImageElement(img, renderCutout(img.source, { mode, level }));
+    img.cutoutPending = false;
+    editor.replaceImageElement(img, renderCutout(img.source, img.cutoutSettings));
   }, 60);
 }
 $("cutout-level").addEventListener("input", applyCutout);
 $("cutout-mode").addEventListener("change", () => {
+  const img = targetImage();
   // Der fotografierte Sticker bringt seinen weissen Rand schon mit.
-  if ($("cutout-mode").value === "border") {
-    $("margin").value = "0";
-    showValues();
-  }
+  if ($("cutout-mode").value === "border") dropMargin();
+  else if (img?.cutoutSettings.mode === "border") restoreMargin();
+  if (img) img.cutoutSettings = { ...img.cutoutSettings, manual: true };
   applyCutout();
 });
 
@@ -298,6 +276,8 @@ const textStyle = () => ({
   fontFamily: $("font").value,
   fill: $("text-color").value,
   fontSize: Number($("text-size").value),
+  outline: Number($("outline").value),
+  outlineColor: $("outline-color").value,
 });
 
 const curveSettings = () => ({
@@ -330,10 +310,7 @@ function applyToActiveText(props) {
     editor.updateCurvedText(t, props);
     return;
   }
-  t.set(props);
-  t.setCoords();
-  editor.canvas.requestRenderAll();
-  editor.emitChange();
+  editor.styleText(t, props);
 }
 
 $("text-value").addEventListener("input", (e) => {
@@ -342,6 +319,10 @@ $("text-value").addEventListener("input", (e) => {
 $("font").addEventListener("change", (e) => applyToActiveText({ fontFamily: e.target.value }));
 $("text-color").addEventListener("input", (e) => applyToActiveText({ fill: e.target.value }));
 $("text-size").addEventListener("input", (e) => applyToActiveText({ fontSize: Number(e.target.value) }));
+$("outline").addEventListener("input", (e) => applyToActiveText({
+  outline: Number(e.target.value), outlineColor: $("outline-color").value,
+}));
+$("outline-color").addEventListener("input", (e) => applyToActiveText({ outlineColor: e.target.value }));
 for (const [id, key] of [
   ["curve-radius", "radiusPct"], ["curve-offset", "offsetDeg"], ["curve-spacing", "spacing"],
 ]) {
@@ -377,6 +358,8 @@ function syncTextControls() {
   $("font").value = props.fontFamily;
   $("text-color").value = props.fill;
   $("text-size").value = Math.round(props.fontSize);
+  $("outline").value = props.outline ?? 0;
+  if (props.outlineColor) $("outline-color").value = props.outlineColor;
   document.querySelector(
     `input[name="text-shape"][value="${curved ? curved.side : "straight"}"]`,
   ).checked = true;
@@ -401,15 +384,124 @@ $("backward").addEventListener("click", () => editor.moveActive(-1));
 $("delete").addEventListener("click", () => editor.removeActive());
 $("clear").addEventListener("click", () => {
   editor.clear();
+  restoreMargin();
   notice = "";
   $("name").value = "";
 });
 
+// --- Rueckgaengig, Projektdatei --------------------------------------------
+
+const history = new History(editor);
+let savedKey = "";
+let historyTimer = 0;
+let pointerDown = false;
+
+function syncHistory() {
+  $("undo").disabled = !history.can(-1);
+  $("redo").disabled = !history.can(1);
+}
+
+// Erst nach einer Pause festhalten: eine Ziehbewegung ist ein Schritt.
+function scheduleRecord() {
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(() => {
+    if (pointerDown || activeText()?.isEditing) return scheduleRecord();
+    history.record();
+    syncHistory();
+  }, 300);
+}
+editor.onChange(scheduleRecord);
+// Vor jeder Schaltflaeche sofort, sonst verschmelzen schnelle Aktionen zu einem Schritt.
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button")) history.record();
+}, true);
+window.addEventListener("pointerdown", () => { pointerDown = true; }, true);
+for (const name of ["pointerup", "pointercancel"]) {
+  window.addEventListener(name, () => { pointerDown = false; }, true);
+}
+
+function travel(step) {
+  if (activeText()?.isEditing) activeText().exitEditing();
+  notice = "";
+  history.go(step);
+  clearTimeout(historyTimer);
+  syncHistory();
+  syncImageControls();
+  scheduleRefresh();
+}
+$("undo").addEventListener("click", () => travel(-1));
+$("redo").addEventListener("click", () => travel(1));
+
+const VALUE_IDS = ["name", "width", "margin", "bridge", "radius", "fill", "spacing"];
+const CHECK_IDS = ["crop", "print-line", "marks", "red-cut"];
+
+const readSettings = () => ({
+  shape: checked("shape"),
+  ...Object.fromEntries(VALUE_IDS.map((id) => [id, $(id).value])),
+  ...Object.fromEntries(CHECK_IDS.map((id) => [id, $(id).checked])),
+});
+
+function applySettings(settings) {
+  for (const id of VALUE_IDS) if (typeof settings[id] === "string") $(id).value = settings[id];
+  for (const id of CHECK_IDS) if (typeof settings[id] === "boolean") $(id).checked = settings[id];
+  for (const r of document.querySelectorAll('input[name="shape"]')) {
+    if (r.value === settings.shape) r.checked = true;
+  }
+  marginBefore = null;
+  showShapeControls();
+  showValues();
+}
+
+const projectKey = () => snapshotKey([snapshot(editor), readSettings()]);
+
+$("save-project").addEventListener("click", async () => {
+  const key = projectKey();
+  try {
+    download(await toProjectFile(snapshot(editor), readSettings()), `${fileName()}.sticker.json`);
+    savedKey = key;
+  } catch (err) {
+    console.error(err);
+    fail("Das Projekt konnte nicht gespeichert werden.");
+  }
+});
+
+async function openProject(file) {
+  try {
+    const { settings, items } = await fromProjectFile(file);
+    restore(editor, items);
+    applySettings(settings);
+    notice = "";
+    savedKey = projectKey();
+    syncImageControls();
+    scheduleRefresh();
+  } catch (err) {
+    console.error(err);
+    fail(`„${file.name}“ ist keine gültige Projektdatei.`);
+  }
+}
+$("open-project").addEventListener("change", (e) => {
+  openProject(e.target.files[0]);
+  e.target.value = "";
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (editor.contentObjects().length && projectKey() !== savedKey) e.preventDefault();
+});
+
 document.addEventListener("keydown", (e) => {
+  if ($("crop-dialog").open || activeText()?.isEditing) return;
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y")) {
+    // In Textfeldern gehoert die Tastenkombination dem Browser.
+    if (document.activeElement?.matches("textarea, input:not([type]), input[type=number]")) return;
+    e.preventDefault();
+    travel(key === "y" || e.shiftKey ? 1 : -1);
+    return;
+  }
   if (e.key !== "Delete" && e.key !== "Backspace") return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-  if (activeText()?.isEditing) return;
   e.preventDefault();
+  history.record();
   editor.removeActive();
 });
 
@@ -426,7 +518,7 @@ function onExport(id, run) {
       await run(sticker, fileName());
     } catch (err) {
       console.error(err);
-      $("status").textContent = "Der Export ist fehlgeschlagen.";
+      fail("Der Export ist fehlgeschlagen.");
     }
   });
 }
@@ -450,4 +542,11 @@ showCurveControls();
 showValues();
 fitCanvas();
 syncImageControls();
+syncHistory();
 refresh();
+
+// Fabric zeichnet auf ein Canvas und wartet nicht von selbst auf Webfonts.
+const fonts = [...$("font").options].map((o) => o.value.split(",")[0]);
+Promise.all(fonts.map((name) => document.fonts.load(`16px ${name}`, "Aą")))
+  .catch((err) => console.error(err)) // dann bleibt es bei den Ersatzschriften
+  .then(() => editor.refreshFonts());

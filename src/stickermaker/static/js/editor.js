@@ -1,7 +1,7 @@
 // Fabric.js wird als UMD-Bundle geladen und haengt am globalen Objekt.
-const { Canvas, Control, FabricImage, IText, Point, controlsUtils } = window.fabric;
+const { Canvas, Control, FabricImage, IText, Point, cache, controlsUtils } = window.fabric;
 
-import { buildCurvedText } from "./curved-text.js";
+import { buildCurvedText, outlineProps } from "./curved-text.js";
 
 // Feste Pixelgroesse der Arbeitsflaeche. Sie hat keine eigene mm-Groesse: der Massstab
 // ergibt sich aus der gewaehlten Stickerbreite (siehe sticker.js).
@@ -79,6 +79,19 @@ export class StickerEditor {
 
   bindCanvasEvents() {
     const changed = () => this.emitChange();
+    // Leer getippter Text waere unsichtbar und nicht mehr anwaehlbar.
+    this.canvas.on("text:editing:exited", ({ target }) => {
+      // Erst danach: Fabric greift beim Beenden noch auf target.canvas zu.
+      if (!target.text.trim()) setTimeout(() => this.canvas.remove(target));
+    });
+    // Bogentext gehoert auf seinen Kreis, auch in einer Mehrfachauswahl.
+    const lockCurved = () => {
+      const active = this.canvas.getActiveObject();
+      if (!active?.isType("ActiveSelection") || !active.getObjects().some(StickerEditor.isCurved)) return;
+      active.set({ lockMovementX: true, lockMovementY: true, hasControls: false });
+    };
+    this.canvas.on("selection:created", lockCurved);
+    this.canvas.on("selection:updated", lockCurved);
     for (const name of [
       "object:modified", "object:moving", "object:scaling", "object:rotating",
       "object:added", "object:removed", "text:changed",
@@ -210,14 +223,21 @@ export class StickerEditor {
   }
 
   setImageScale(img, scale) {
+    // In einer Mehrfachauswahl gelten Koordinaten relativ zur Auswahl.
+    if (img.group) this.canvas.discardActiveObject();
     const center = img.getCenterPoint();
     img.set({ scaleX: scale, scaleY: scale });
     this.recenter(img, center);
   }
 
-  addImage(element) {
+  createImage(element) {
     const img = new FabricImage(element, { originX: "center", originY: "center" });
     useCenteredScaling(img);
+    return img;
+  }
+
+  addImage(element) {
+    const img = this.createImage(element);
     const scale = this.fitScale(img);
     img.set({ scaleX: scale, scaleY: scale, left: CENTER, top: CENTER });
     this.canvas.add(img);
@@ -239,17 +259,28 @@ export class StickerEditor {
     return obj;
   }
 
-  createText(text, { fontFamily, fill, fontSize }) {
+  createText(text, { fontFamily, fill, fontSize, outline = 0, outlineColor = null }) {
     return new IText(text, {
       fontFamily,
       fill,
       fontSize,
+      outline,
+      outlineColor,
+      ...outlineProps({ outline, outlineColor }),
       textAlign: "center",
       originX: "center",
       originY: "center",
       left: CENTER,
       top: CENTER,
     });
+  }
+
+  styleText(obj, props) {
+    obj.set(props);
+    obj.set(outlineProps(obj));
+    obj.setCoords();
+    this.canvas.requestRenderAll();
+    this.emitChange();
   }
 
   buildCurved(spec) {
@@ -279,16 +310,19 @@ export class StickerEditor {
     return next ? this.replaceObject(group, next) : group;
   }
 
-  // Wandelt zwischen geradem Text (IText) und Bogentext um.
+  // Wandelt zwischen geradem Text (IText) und Bogentext um. Der Bogentext merkt sich
+  // in `straight`, wo der gerade Text stand.
   convertText(obj, curve) {
     if (curve) {
-      const { text, fontFamily, fill, fontSize, scaleY } = obj;
-      return this.replaceObject(
-        obj,
-        this.buildCurved({ text, fontFamily, fill, fontSize: fontSize * scaleY, ...curve }),
-      );
+      const { text, fontFamily, fill, fontSize, outline, outlineColor, scaleY, left, top, angle } = obj;
+      const next = this.buildCurved({
+        text, fontFamily, fill, fontSize: fontSize * scaleY, outline: outline * scaleY, outlineColor,
+        straight: { left, top, angle }, ...curve,
+      });
+      return next ? this.replaceObject(obj, next) : obj;
     }
-    return this.replaceObject(obj, this.createText(obj.curvedText.text, obj.curvedText));
+    const { text, straight = {}, ...style } = obj.curvedText;
+    return this.replaceObject(obj, this.createText(text, style).set(straight));
   }
 
   rotateActive(delta) {
@@ -319,8 +353,30 @@ export class StickerEditor {
   }
 
   clear() {
+    this.replaceAll([]);
+  }
+
+  replaceAll(objects) {
     this.canvas.discardActiveObject();
     this.canvas.remove(...this.contentObjects());
+    if (objects.length) this.canvas.add(...objects);
+    this.canvas.requestRenderAll();
+  }
+
+  // Nach dem Laden der Webfonts: Fabric hat bis dahin mit Ersatzschriften gemessen.
+  refreshFonts() {
+    cache.clearFontCache();
+    for (const obj of this.contentObjects()) {
+      if (StickerEditor.isCurved(obj)) {
+        this.updateCurvedText(obj, {});
+      } else if (obj instanceof IText) {
+        obj.initDimensions();
+        obj.set("dirty", true);
+        obj.setCoords();
+      }
+    }
+    this.canvas.requestRenderAll();
+    this.emitChange();
   }
 
   // Umschliessendes Rechteck aller Inhalte, auch ausserhalb der sichtbaren Flaeche.
