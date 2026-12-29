@@ -27,8 +27,6 @@ dev = [
 
 [tool.ruff]
 line-length = 88
-# Die make_*.py-Skripte sind Vorlagen, nicht Teil des Pakets.
-extend-exclude = ["make_*.py"]
 
 [tool.mypy]
 strict = true

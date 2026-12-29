@@ -13,7 +13,8 @@ export const CURVE_DEFAULTS = {
 // spec: { text, fontFamily, fill, fontSize, side, radiusPct, offsetDeg, spacing }
 // center: Mittelpunkt des Kreises in Canvas-Koordinaten, safeRadius: Radius in px
 export function buildCurvedText(spec, center, safeRadius) {
-  const chars = [...spec.text].map(
+  // Ein Bogen hat nur eine Zeile.
+  const chars = [...spec.text.trim().replace(/\s*\n\s*/g, " ")].map(
     (ch) =>
       new FabricText(ch, {
         fontFamily: spec.fontFamily,

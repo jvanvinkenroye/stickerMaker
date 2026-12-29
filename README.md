@@ -16,6 +16,8 @@ uv sync
 uv run flask --app stickermaker run          # http://127.0.0.1:5000
 ```
 
+Im Dauerbetrieb: `uv run gunicorn "stickermaker:create_app()"`.
+
 ## Bedienung
 
 Ausführlich mit Bildern: [Anleitung](https://jvanvinkenroye.github.io/stickerMaker/anleitung.html),
@@ -37,16 +39,22 @@ lokal unter `/anleitung`. In Kürze:
 
 Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als SVG.
 
+**Projekt speichern** lädt die Gestaltung samt Originalbildern als `.sticker.json` herunter,
+**Projekt öffnen** stellt sie wieder her. Rückgängig (Strg+Z) gilt für die Arbeitsfläche,
+nicht für die Regler unter „Sticker“ und „A4-Bogen“.
+
 ## Aufbau (`src/stickermaker/static/js/`)
 
 | Modul | Aufgabe |
 | --- | --- |
 | `crop.js` | Dialog für den Bildausschnitt |
+| `image.js` | Bilder lesen, zuschneiden, verkleinern |
 | `cutout.js` | Freistellen auf Pixelebene |
 | `contour.js` | Kontur aus der Pixelmaske: Distanzfeld, Isolinie, Knoten ausdünnen |
 | `sticker.js` | Schnittform, mm-Maßstab und Druckbild |
 | `sheet.js` | A4-Layout, PDF, Schnitt-SVG (absolute mm-Pfade, kein `transform`) |
 | `editor.js`, `curved-text.js` | Fabric-Arbeitsfläche, Gesten, Bogentext |
+| `project.js` | Rückgängig-Verlauf, Projektdatei |
 | `export.js`, `tools.js` | Downloads, Bedienelemente |
 
 ## Prüfen
@@ -54,6 +62,9 @@ Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als S
 ```bash
 uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy src tests
 npm test                                     # Geometrie, braucht nur Node
+npm ci && npx playwright install chromium    # einmalig für die nächsten beiden
+npm run lint
+npm run e2e                                  # Bedienung im Browser, startet die App selbst
 ```
 
 ## Screenshots der Anleitung
@@ -77,4 +88,6 @@ uv run python -m stickermaker.build dist
 
 ## Lizenz
 
-[MIT](LICENSE). Fabric.js (`static/vendor/`) steht ebenfalls unter MIT.
+[MIT](LICENSE). Fabric.js 6.9.1 (`static/vendor/`) steht ebenfalls unter MIT. Die Schriften
+in `static/fonts/` (Arimo, Gelasio, Cousine, Anton, Comic Neue) stehen unter der SIL Open
+Font License 1.1, die Lizenztexte liegen daneben.

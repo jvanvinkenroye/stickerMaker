@@ -17,7 +17,7 @@ def test_index_assets_exist(client: FlaskClient) -> None:
     resp = client.get("/")
     assert resp.status_code == 200
     assets = re.findall(r'(?:src|href)="(/static/[^"]+)"', resp.text)
-    assert len(assets) == 3
+    assert len(assets) == 4
     for asset in assets:
         assert client.get(asset).status_code == 200, asset
 

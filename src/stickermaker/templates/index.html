@@ -5,13 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sticker-Designer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v8l-4 4H2z' fill='%23c8362d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">Sticker-Designer</div>
-    <span class="hint">Bilder bleiben auf deinem Gerät und werden nicht gespeichert.</span>
-    <a class="help-link" href="{{ url_for('anleitung') }}">Anleitung</a>
+    <span class="hint">Bilder bleiben auf deinem Gerät und werden nicht hochgeladen.</span>
+    <a class="help-link" href="{{ url_for('anleitung') }}" target="_blank" rel="noopener">Anleitung</a>
+    <button id="undo" class="ghost" type="button" title="Strg+Z" disabled>Rückgängig</button>
+    <button id="redo" class="ghost" type="button" title="Strg+Umschalt+Z" disabled>Wiederholen</button>
+    <label class="file-button">Projekt öffnen <input id="open-project" class="visually-hidden" type="file" accept=".json,application/json"></label>
+    <button id="save-project" class="ghost" type="button">Projekt speichern</button>
     <button id="clear" class="ghost" type="button">Leinwand leeren</button>
   </header>
 
@@ -20,7 +25,7 @@
       <section>
         <h2>Bild</h2>
         <label class="dropzone" id="dropzone">
-          <input id="upload" type="file" accept="image/*" hidden>
+          <input id="upload" class="visually-hidden" type="file" accept="image/*">
           <strong>Bild wählen</strong>
           <span>oder hierher ziehen</span>
         </label>
@@ -58,11 +63,11 @@
         <textarea id="text-value" rows="2" placeholder="Dein Text"></textarea>
         <div class="row">
           <select id="font" aria-label="Schrift">
-            <option value="Helvetica, Arial, sans-serif">Helvetica</option>
-            <option value="Georgia, serif">Georgia</option>
-            <option value="'Courier New', monospace">Courier</option>
-            <option value="Impact, 'Arial Black', sans-serif">Impact</option>
-            <option value="'Comic Sans MS', 'Chalkboard SE', cursive">Comic</option>
+            <option value="Arimo, Helvetica, Arial, sans-serif">Arimo (wie Helvetica)</option>
+            <option value="Gelasio, Georgia, serif">Gelasio (wie Georgia)</option>
+            <option value="Cousine, 'Courier New', monospace">Cousine (Schreibmaschine)</option>
+            <option value="Anton, Impact, sans-serif">Anton (wie Impact)</option>
+            <option value="'Comic Neue', 'Comic Sans MS', cursive">Comic Neue</option>
           </select>
           <input id="text-color" type="color" value="#111111" title="Textfarbe">
         </div>
