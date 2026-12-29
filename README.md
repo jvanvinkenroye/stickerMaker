@@ -30,7 +30,8 @@ lokal unter `/anleitung`. In Kürze:
    Kontur für den Scanner sichtbar und lässt sich abschalten.
    Passermarken in den vier Ecken stehen in PDF und SVG an denselben Stellen: Schnittdatei
    verschieben, bis die Marken auf den gedruckten liegen. Oben links ist es ein Quadrat,
-   sonst Kreise. In der SVG sind sie rot und heißen `passermarke-1` bis `-4`.
+   sonst Kreise. Beide Male sind sie rot, in der SVG heißen sie `passermarke-1` bis `-4`.
+   „Schnittlinien rot (Laser)“ färbt in der SVG die Konturen rot und die Marken blau.
 4. **Schnittkonturen (SVG)** mit denselben Positionen an den Plotter geben, oder den
    gedruckten Bogen direkt am Gerät scannen.
 

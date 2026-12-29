@@ -42,6 +42,7 @@ const sheetOptions = () => ({
   spacing: $("spacing").value,
   marks: $("marks").checked,
   printLine: $("print-line").checked,
+  redCut: $("red-cut").checked,
 });
 
 // Druckaufloesung des am staerksten vergroesserten Bildes.
@@ -432,7 +433,7 @@ function onExport(id, run) {
 onExport("download-pdf", (s, name) => exportSheetPdf(editor, s, sheetOptions(), name));
 onExport("download-cut", (s, name) => exportSheetCut(s, sheetOptions(), name));
 onExport("download-png", (s, name) => exportPng(editor, s, name));
-onExport("download-contour", (s, name) => exportContour(s, name));
+onExport("download-contour", (s, name) => exportContour(s, sheetOptions(), name));
 
 // --- Responsives Canvas ----------------------------------------------------
 

@@ -152,7 +152,7 @@ async function sheets(pxPerMm) {
     ctx.restore();
   }
   ctx.lineWidth = 0.2;
-  ctx.strokeStyle = "#000";
+  ctx.strokeStyle = "#f00";
   for (const line of sheet.registrationMarks().flat()) {
     ctx.beginPath();
     line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));

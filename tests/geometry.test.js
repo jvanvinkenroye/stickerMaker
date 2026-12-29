@@ -141,3 +141,26 @@ test("Passermarken bleiben frei und stehen in beiden Dateien gleich", () => {
   const without = sheetLayout(57, 69, { spacing: "tight" });
   assert.doesNotMatch(sheetCutSvg([ring], 69, without), /passermarke/);
 });
+
+test("Rote Schnittlinien: Marken bekommen im SVG eine andere Farbe", () => {
+  const ring = [{ x: 0, y: 0 }, { x: 57, y: 0 }, { x: 57, y: 69 }, { x: 0, y: 69 }];
+  const layout = sheetLayout(57, 69, { spacing: "tight", marks: true });
+  const colors = (svg) => {
+    const paths = svg.match(/<path[^>]*>/g);
+    const of = (list) => [...new Set(list.map((p) => p.match(/stroke="([^"]+)"/)[1]))];
+    assert.ok(paths.every((p) => p.includes('fill="none"')));
+    return {
+      cut: of(paths.filter((p) => !p.includes("passermarke"))),
+      marks: of(paths.filter((p) => p.includes("passermarke"))),
+    };
+  };
+  assert.deepEqual(colors(sheetCutSvg([ring], 69, layout)), { cut: ["#000000"], marks: ["#ff0000"] });
+  assert.deepEqual(colors(sheetCutSvg([ring], 69, layout, true)), { cut: ["#ff0000"], marks: ["#0000ff"] });
+});
+
+test("Passermarken werden im PDF rot gedruckt, Konturen bleiben grau", () => {
+  const ring = [{ x: 0, y: 0 }, { x: 57, y: 0 }, { x: 57, y: 69 }, { x: 0, y: 69 }];
+  const content = sheetContent([ring], 57, 69, 1, sheetLayout(57, 69, { marks: true }));
+  assert.ok(content.indexOf("0.565 G") < content.indexOf("1 0 0 RG"));
+  assert.equal(content.split("1 0 0 RG")[1].match(/ S$/gm).length, 12);
+});
