@@ -18,9 +18,9 @@ const PT_PER_MM = 72 / 25.4;
 const MARK_INSET = 7;
 const MARK_R = 2;
 const MARK_LINE_MM = 0.2;
-const BLACK = "#000000";
-const RED = "#ff0000";
-const BLUE = "#0000ff";
+const BLACK = { svg: "#000000", pdf: "0 0 0 RG" };
+const RED = { svg: "#ff0000", pdf: "1 0 0 RG" };
+const BLUE = { svg: "#0000ff", pdf: "0 0 1 RG" };
 const MARK_CLEARANCE = 1.5;
 const MARK_ZONE = MARK_INSET + MARK_R + MARK_CLEARANCE;
 
@@ -131,24 +131,26 @@ function placeRings(rings, h, cell, rotated) {
   );
 }
 
+// `redCut` zeichnet die Schnittlinien rot, wie es viele Lasercutter erwarten.
+// Laserprogramme trennen nach Farbe, deshalb haben die Marken nie dieselbe.
+const cutColors = (redCut) => (redCut ? { cut: RED, mark: BLUE } : { cut: BLACK, mark: RED });
+
 // Schneideprogramme stolpern ueber <use>, verschachtelte <svg> und transform,
 // deshalb stehen alle Pfade mit absoluten mm-Koordinaten in der Datei.
-// `redCut` zeichnet die Schnittlinien rot, wie es viele Lasercutter erwarten.
 export function cutSvg(width, height, ringSets, { marks = [], redCut = false } = {}) {
+  const colors = cutColors(redCut);
   const f = (n) => n.toFixed(3);
   const paths = ringSets.map((rings) => {
     const d = rings
       .map((ring) => `M${ring.map((p) => `${f(p.x)},${f(p.y)}`).join(" L")} Z`)
       .join(" ");
-    return `<path d="${d}" fill="none" stroke="${redCut ? RED : BLACK}" stroke-width="${CUT_MM}"/>`;
+    return `<path d="${d}" fill="none" stroke="${colors.cut.svg}" stroke-width="${CUT_MM}"/>`;
   });
   // Eigene Farbe und id: so lassen sich die Marken im Schneideprogramm auswaehlen.
-  // Laserprogramme trennen nach Farbe, deshalb nie dieselbe wie die Schnittlinien.
-  const markColor = redCut ? BLUE : RED;
   marks.forEach((lines, i) => {
     const d = lines.map((l) => `M${l.map((p) => `${f(p.x)},${f(p.y)}`).join(" L")}`).join(" ");
     paths.push(
-      `<path id="passermarke-${i + 1}" d="${d}" fill="none" stroke="${markColor}" stroke-width="${MARK_LINE_MM}"/>`,
+      `<path id="passermarke-${i + 1}" d="${d}" fill="none" stroke="${colors.mark.svg}" stroke-width="${MARK_LINE_MM}"/>`,
     );
   });
   return (
@@ -158,23 +160,45 @@ export function cutSvg(width, height, ringSets, { marks = [], redCut = false } =
   );
 }
 
-export function sheetCutSvg(rings, h, layout, redCut = false) {
-  return cutSvg(
-    A4_MM.width,
-    A4_MM.height,
-    layout.cells.map((cell) => placeRings(rings, h, cell, layout.rotated)),
-    { marks: layout.marks ? registrationMarks() : [], redCut },
-  );
+const f3 = (mm) => (mm * PT_PER_MM).toFixed(3);
+
+// Linienzug in PDF-Punkten; PDF zaehlt y von unten.
+const pdfLine = (points, pageHeight) =>
+  points.map((p, i) => `${f3(p.x)} ${f3(pageHeight - p.y)} ${i ? "l" : "m"}`).join(" ");
+
+// Dieselben Linien wie cutSvg, als reine Vektorgrafik fuer Programme ohne SVG-Import.
+export function cutPdf(width, height, ringSets, { marks = [], redCut = false } = {}) {
+  const colors = cutColors(redCut);
+  const lines = [`${colors.cut.pdf} ${f3(CUT_MM)} w 1 j`];
+  // Ein Pfad je Sticker, damit seine Teile zusammenbleiben.
+  for (const rings of ringSets) {
+    lines.push(`${rings.map((ring) => `${pdfLine(ring, height)} h`).join(" ")} S`);
+  }
+  if (marks.length) lines.push(`${colors.mark.pdf} ${f3(MARK_LINE_MM)} w`);
+  for (const mark of marks) lines.push(`${mark.map((l) => pdfLine(l, height)).join(" ")} S`);
+  return buildPdf({ content: lines.join("\n"), width, height });
 }
+
+const sheetCutArgs = (rings, h, layout, redCut) => [
+  A4_MM.width,
+  A4_MM.height,
+  layout.cells.map((cell) => placeRings(rings, h, cell, layout.rotated)),
+  { marks: layout.marks ? registrationMarks() : [], redCut },
+];
+
+export const sheetCutSvg = (rings, h, layout, redCut = false) =>
+  cutSvg(...sheetCutArgs(rings, h, layout, redCut));
+
+export const sheetCutPdf = (rings, h, layout, redCut = false) =>
+  cutPdf(...sheetCutArgs(rings, h, layout, redCut));
 
 // Das Bild ist ringsum um `bleed` groesser als der Sticker.
 export function sheetContent(rings, w, h, bleed, layout, printLine = true) {
-  const f = (mm) => (mm * PT_PER_MM).toFixed(3);
+  const f = f3;
   const up = (y) => A4_MM.height - y; // PDF zaehlt y von unten
   const bw = w + 2 * bleed;
   const bh = h + 2 * bleed;
-  const polygon = (ring) =>
-    ring.map((p, i) => `${f(p.x)} ${f(up(p.y))} ${i ? "l" : "m"}`).join(" ");
+  const polygon = (ring) => pdfLine(ring, A4_MM.height);
   const images = [];
   const lines = [`${CONTOUR_GRAY} G ${f(CONTOUR_MM)} w 1 j`];
   for (const cell of layout.cells) {
@@ -194,34 +218,36 @@ export function sheetContent(rings, w, h, bleed, layout, printLine = true) {
   }
   // Linien nach allen Bildern, damit kein Beschnitt eine Nachbarkontur verdeckt.
   const marks = layout.marks
-    ? [`1 0 0 RG ${f(MARK_LINE_MM)} w`, ...registrationMarks().flat().map((l) => `${polygon(l)} S`)]
+    ? [`${RED.pdf} ${f(MARK_LINE_MM)} w`, ...registrationMarks().flat().map((l) => `${polygon(l)} S`)]
     : [];
   return [...images, ...(printLine ? lines : []), ...marks].join("\n");
 }
 
 const encoder = new TextEncoder();
 
-export function buildPdf({ image, content }) {
-  const pageW = (A4_MM.width * PT_PER_MM).toFixed(2);
-  const pageH = (A4_MM.height * PT_PER_MM).toFixed(2);
+// Eine Seite mit `content`; `image` ist darin als /Im1 ansprechbar.
+export function buildPdf({ image, content, width = A4_MM.width, height = A4_MM.height }) {
+  const resources = image ? "/XObject << /Im1 5 0 R >>" : "";
   const contentBytes = encoder.encode(content);
   const objects = [
     { dict: "<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>" },
     { dict: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
     {
       dict:
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-        "/Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>",
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f3(width)} ${f3(height)}] ` +
+        `/Resources << ${resources} >> /Contents 4 0 R >>`,
     },
-    {
+    { dict: `<< /Length ${contentBytes.length} >>`, stream: contentBytes },
+  ];
+  if (image) {
+    objects.push({
       dict:
         `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} ` +
         "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode " +
         `/Length ${image.data.length} >>`,
       stream: image.data,
-    },
-    { dict: `<< /Length ${contentBytes.length} >>`, stream: contentBytes },
-  ];
+    });
+  }
 
   const parts = [];
   let offset = 0;

@@ -32,11 +32,11 @@ lokal unter `/anleitung`. In Kürze:
    Passermarken in den vier Ecken stehen in PDF und SVG an denselben Stellen: Schnittdatei
    verschieben, bis die Marken auf den gedruckten liegen. Oben links ist es ein Quadrat,
    sonst Kreise. Beide Male sind sie rot, in der SVG heißen sie `passermarke-1` bis `-4`.
-   „Schnittlinien rot (Laser)“ färbt in der SVG die Konturen rot und die Marken blau.
-4. **Schnittkonturen (SVG)** mit denselben Positionen an den Plotter geben, oder den
+   „Schnittlinien rot (Laser)“ färbt in den Schnittdateien die Konturen rot und die Marken blau.
+4. **Schnittkonturen** (SVG oder PDF) mit denselben Positionen an den Plotter geben, oder den
    gedruckten Bogen direkt am Gerät scannen.
 
-Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als SVG.
+Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als SVG oder PDF.
 
 **Projekt speichern** lädt die Gestaltung samt Originalbildern als `.sticker.json` herunter,
 **Projekt öffnen** stellt sie wieder her. Rückgängig (Strg+Z) gilt für die Arbeitsfläche,

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { offsetContour, ringArea, ringsBounds } from "../src/stickermaker/static/js/contour.js";
 import { cutout, hasWhiteBorder, suggestMode } from "../src/stickermaker/static/js/cutout.js";
-import { A4_MM, SPACINGS, registrationMarks, sheetContent, sheetCutSvg, sheetLayout } from "../src/stickermaker/static/js/sheet.js";
+import { A4_MM, SPACINGS, registrationMarks, sheetContent, sheetCutPdf, sheetCutSvg, sheetLayout } from "../src/stickermaker/static/js/sheet.js";
 
 function maskOf(w, h, inside) {
   const mask = new Uint8Array(w * h);
@@ -163,4 +163,23 @@ test("Passermarken werden im PDF rot gedruckt, Konturen bleiben grau", () => {
   const content = sheetContent([ring], 57, 69, 1, sheetLayout(57, 69, { marks: true }));
   assert.ok(content.indexOf("0.565 G") < content.indexOf("1 0 0 RG"));
   assert.equal(content.split("1 0 0 RG")[1].match(/ S$/gm).length, 12);
+});
+
+test("Schnitt-PDF enthaelt dieselben Linien und Farben wie die SVG", async () => {
+  const mm = 72 / 25.4;
+  const ring = [{ x: 0, y: 0 }, { x: 57, y: 0 }, { x: 50, y: 69 }, { x: 0, y: 60 }];
+  const layout = sheetLayout(57, 69, { spacing: "tight", marks: true });
+  const fromSvg = [...sheetCutSvg([ring], 69, layout).matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+  for (const [redCut, colors] of [[false, ["0 0 0 RG", "1 0 0 RG"]], [true, ["1 0 0 RG", "0 0 1 RG"]]]) {
+    const text = await sheetCutPdf([ring], 69, layout, redCut).text();
+    assert.deepEqual(text.match(/\d \d \d RG/g), colors);
+    assert.match(text, /MediaBox \[0 0 595\.276 841\.890\]/);
+    assert.doesNotMatch(text, /Im1/);
+    const fromPdf = [...text.matchAll(/(-?[\d.]+) (-?[\d.]+) [ml]\b/g)].map((m) => [m[1] / mm, A4_MM.height - m[2] / mm]);
+    assert.equal(fromPdf.length, fromSvg.length);
+    fromPdf.forEach(([x, y], i) => {
+      near(x, fromSvg[i][0], 0.002);
+      near(y, fromSvg[i][1], 0.002);
+    });
+  }
 });

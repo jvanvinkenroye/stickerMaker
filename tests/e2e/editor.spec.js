@@ -65,7 +65,7 @@ test("Bild laden ergibt Kontur, Infos und freie Downloads", async ({ page }) => 
   await addImage(page);
   await expect(page.locator("#size-info")).toContainText("60 ×");
   await expect(page.locator("#download-pdf")).toBeEnabled();
-  for (const id of ["pdf", "cut", "png", "contour"]) {
+  for (const id of ["pdf", "cut", "cut-pdf", "png", "contour", "contour-pdf"]) {
     const [file] = await Promise.all([page.waitForEvent("download"), page.click(`#download-${id}`)]);
     const bytes = await readFile(await file.path());
     expect(bytes.subarray(0, 5).toString("latin1")).toMatch(/%PDF-|<\?xml|PNG/);
