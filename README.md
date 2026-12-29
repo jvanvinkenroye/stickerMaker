@@ -16,8 +16,6 @@ uv sync
 uv run flask --app stickermaker run          # http://127.0.0.1:5000
 ```
 
-Im Dauerbetrieb: `uv run gunicorn "stickermaker:create_app()"`.
-
 ## Bedienung
 
 Ausführlich mit Bildern: [Anleitung](https://jvanvinkenroye.github.io/stickerMaker/anleitung.html),
