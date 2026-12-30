@@ -151,6 +151,28 @@ test("Groesse aendern verschiebt Bilder einer Mehrfachauswahl nicht", async ({ p
   expect(b.top).toBeCloseTo(400);
 });
 
+test("Mehrfachauswahl wandert gemeinsam durch die Ebenen und laesst sich loeschen", async ({ page }) => {
+  for (const text of ["A", "B", "C"]) {
+    await page.evaluate(() => window.stickerEditor.canvas.discardActiveObject());
+    await addText(page, text);
+  }
+  await page.evaluate(() => {
+    const e = window.stickerEditor;
+    const [, b, c] = e.contentObjects();
+    e.canvas.discardActiveObject();
+    e.canvas.setActiveObject(new window.fabric.ActiveSelection([b, c], { canvas: e.canvas }));
+  });
+  const order = async () => (await objects(page)).map((o) => o.text).join("");
+  await page.click("#backward");
+  expect(await order()).toBe("BCA");
+  await page.click("#backward");
+  expect(await order()).toBe("BCA");
+  await page.click("#forward");
+  expect(await order()).toBe("ABC");
+  await page.click("#delete");
+  expect(await order()).toBe("A");
+});
+
 test("Neuer Ausschnitt behaelt Groesse und gewaehlten Modus", async ({ page }) => {
   await addImage(page);
   await page.selectOption("#cutout-mode", "none");

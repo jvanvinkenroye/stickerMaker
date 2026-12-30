@@ -345,10 +345,19 @@ export class StickerEditor {
   }
 
   moveActive(direction) {
-    const obj = this.canvas.getActiveObject();
-    if (!obj) return;
-    if (direction > 0) this.canvas.bringObjectForward(obj);
-    else this.canvas.sendObjectBackwards(obj);
+    // Eine Mehrfachauswahl liegt selbst nicht im Stapel, nur ihre Objekte.
+    const selected = new Set(this.canvas.getActiveObjects());
+    if (!selected.size) return;
+    const order = this.canvas.getObjects().filter((o) => selected.has(o));
+    // Das vorderste Objekt in Laufrichtung zuerst, sonst ueberholen sie sich gegenseitig.
+    if (direction > 0) order.reverse();
+    for (const obj of order) {
+      const stack = this.canvas.getObjects();
+      const to = stack.indexOf(obj) + direction;
+      if (to < 0 || to >= stack.length || selected.has(stack[to])) continue;
+      this.canvas.moveObjectTo(obj, to);
+    }
+    this.canvas.requestRenderAll();
     this.emitChange();
   }
 
