@@ -126,7 +126,7 @@ const options = () => ({
 
 // Druck- und Schnittbogen aus denselben Layoutdaten wie der Export. Das PDF selbst
 // kann ein Browser ohne Oberflaeche nicht anzeigen.
-async function sheets(pxPerMm) {
+async function sheets(pxPerMm, redCut = false) {
   const [{ buildSticker, renderSticker, ringsPath }, { layoutFor }, sheet] = await Promise.all([
     import("/static/js/sticker.js"), import("/static/js/export.js"), import("/static/js/sheet.js"),
   ]);
@@ -161,7 +161,7 @@ async function sheets(pxPerMm) {
   }
   const cut = new Image();
   cut.src = URL.createObjectURL(
-    new Blob([sheet.sheetCutSvg(sticker.ringsMm, h, layout)], { type: "image/svg+xml" }),
+    new Blob([sheet.sheetCutSvg(sticker.ringsMm, h, layout, redCut)], { type: "image/svg+xml" }),
   );
   await cut.decode();
   cut.style.width = `${210 * pxPerMm}px`;
@@ -192,6 +192,12 @@ const STEPS = {
   sheets: async () => {
     await withText();
     const { print, cut } = await sheets(2.6);
+    cut.style.background = "#fff";
+    demoFrame().append(print, cut);
+  },
+  laser: async () => {
+    await withText();
+    const { print, cut } = await sheets(2.6, true);
     cut.style.background = "#fff";
     demoFrame().append(print, cut);
   },

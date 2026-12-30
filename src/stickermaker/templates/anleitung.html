@@ -31,7 +31,10 @@
         <li><a href="#text">Text hinzufügen</a></li>
         <li><a href="#download">Dateien herunterladen</a></li>
         <li><a href="#schneiden">Drucken und schneiden</a></li>
+        <li><a href="#laser">Mit dem Lasercutter</a></li>
+        <li><a href="#projekt">Projekt speichern</a></li>
         <li><a href="#handy">Auf dem Handy</a></li>
+        <li><a href="#tasten">Maus und Tastatur</a></li>
         <li><a href="#hilfe">Wenn etwas nicht passt</a></li>
       </ol>
     </nav>
@@ -51,7 +54,7 @@
     <section id="bild">
       <h2>2. Bild einfügen</h2>
       <ol>
-        <li>Auf <strong>Bild wählen</strong> klicken oder ein Bild auf die Arbeitsfläche ziehen.</li>
+        <li>Auf <strong>Bild wählen</strong> klicken oder ein Bild irgendwo ins Fenster ziehen.</li>
         <li>Die gestrichelte Linie ist die <strong>Schnittkontur</strong>. Sie entsteht von selbst und folgt jeder Änderung.</li>
       </ol>
       <p>
@@ -61,7 +64,7 @@
       <figure>
         <img src="{{ url_for('static', filename='tutorial/02-bild.png') }}" alt="Bild mit Pilz und Kaktus, von einer gemeinsamen Schnittkontur umschlossen" loading="lazy">
       </figure>
-      <p class="tip"><strong>Projekt speichern</strong> lädt die Gestaltung samt Bildern als Datei herunter, <strong>Projekt öffnen</strong> holt sie zurück. Von selbst wird nichts gespeichert: Nach dem Schließen des Tabs ist sie sonst weg.</p>
+      <p class="tip">Von selbst wird nichts gespeichert. Wie du deine Gestaltung sicherst, steht unter <a href="#projekt">Projekt speichern</a>.</p>
     </section>
 
     <section id="ausschnitt">
@@ -70,7 +73,7 @@
         <li>Unter dem Bildfeld auf <strong>Ausschnitt wählen</strong> klicken.</li>
         <li><strong>Rechteck</strong>, <strong>Ellipse</strong> oder <strong>Freihand</strong> einstellen und den Bereich auf dem Bild aufziehen.</li>
         <li>Bei Rechteck und Ellipse ändern die Ecken die Größe, Ziehen in der Mitte verschiebt den Rahmen.</li>
-        <li><strong>Übernehmen</strong>. Der Ausschnitt lässt sich später jederzeit ändern.</li>
+        <li><strong>Übernehmen</strong>. Der Ausschnitt lässt sich später jederzeit ändern, Größe und gewähltes Freistellen bleiben dabei erhalten.</li>
       </ol>
       <figure class="medium">
         <img src="{{ url_for('static', filename='tutorial/03-ausschnitt.png') }}" alt="Dialog mit rechteckigem Ausschnitt um den Pilz" loading="lazy">
@@ -116,7 +119,7 @@
         <img src="{{ url_for('static', filename='tutorial/05-form.png') }}" alt="Einstellungen für Form, Breite, Rand und Randfarbe" loading="lazy">
       </figure>
       </div>
-      <p class="tip">Hat dein Bild schon einen weißen Stickerrand, stellt das Tool den Rand beim Laden auf 0.</p>
+      <p class="tip">Hat dein Bild schon einen weißen Stickerrand, stellt das Tool den Rand beim Laden auf 0. Bei Rand 0 laufen die Farben des Motivs beim Drucken 1 mm über die Schnittkante hinaus, damit kein Papier hervorblitzt.</p>
     </section>
 
     <section id="text">
@@ -126,9 +129,10 @@
         <li>Mit <strong>Umrandung</strong> bekommt die Schrift einen Rand in einer eigenen Farbe. Ganz links ist er aus.</li>
         <li><strong>Gerade</strong>, <strong>Bogen oben</strong> oder <strong>Bogen unten</strong> einstellen.</li>
         <li><strong>Text hinzufügen</strong> klicken. Geraden Text verschiebst du mit der Maus, Bogentext drehst du durch Ziehen um die Mitte.</li>
+        <li>Ist ein Text ausgewählt, wirken alle Einstellungen sofort auf ihn. Beim Bogentext kommen <strong>Radius</strong>, <strong>Position</strong> und <strong>Abstand</strong> dazu.</li>
       </ol>
       <p>
-        Die Schnittkontur schließt den Text ein. Liegt er zu weit vom Motiv weg, zerfällt sie
+        Die Schnittkontur schließt den Text samt Umrandung ein. Liegt er zu weit vom Motiv weg, zerfällt sie
         in zwei Teile: dann Text näher heranrücken oder <strong>Lücken schließen</strong> erhöhen.
       </p>
       <figure>
@@ -169,7 +173,6 @@
         <li>Nachmessen: Die Mitten der beiden oberen Passermarken liegen <strong>196 mm</strong> auseinander, die der beiden linken <strong>283 mm</strong>.</li>
         <li>Die Schnittdatei im Programm deines Plotters öffnen und als Ganzes verschieben und drehen, bis ihre Marken auf den gedruckten liegen. Oben links ist ein Quadrat, in den anderen Ecken ein Kreis.</li>
         <li>Die Marken löschen oder vom Schnitt ausnehmen, sonst werden sie mitgeschnitten.</li>
-        <li>Für den Lasercutter <strong>Schnittlinien rot (Laser)</strong> einschalten. Die Schnittlinien sind in der Schnittdatei dann rot und die Marken blau, damit du sie nach Farbe trennen kannst. Gedruckt werden die Marken immer rot.</li>
         <li>Mit einem einzelnen Bogen testen, dann die ganze Auflage schneiden.</li>
       </ol>
       <figure>
@@ -178,8 +181,34 @@
       </figure>
     </section>
 
+    <section id="laser">
+      <h2>9. Mit dem Lasercutter</h2>
+      <ol>
+        <li>Vor dem Herunterladen <strong>Schnittlinien rot (Laser)</strong> einschalten und die Passermarken anlassen.</li>
+        <li><strong>Druckbogen (PDF)</strong> und <strong>Schnittkonturen</strong> herunterladen, den Bogen in Originalgröße drucken.</li>
+        <li>In der Schnittdatei sind die Schnittlinien jetzt rot und die Marken blau. So kannst du beide im Laserprogramm nach Farbe trennen.</li>
+        <li>Die blauen Marken auf die gedruckten ausrichten und vom Schneiden ausnehmen, dann nur die roten Linien schneiden.</li>
+      </ol>
+      <p>Gedruckt werden die Marken immer rot, auch mit dieser Einstellung.</p>
+      <figure>
+        <img src="{{ url_for('static', filename='tutorial/11-laser.png') }}" alt="Links der Druckbogen mit roten Passermarken, rechts die Schnittdatei mit roten Schnittlinien und blauen Marken" loading="lazy">
+        <figcaption>Links Druckbogen, rechts Schnittdatei für den Laser</figcaption>
+      </figure>
+      <p class="tip">Prüfe nach dem Öffnen im Laserprogramm, ob die Seite 210 × 297 mm groß ist, und teste zuerst mit einem Bogen.</p>
+    </section>
+
+    <section id="projekt">
+      <h2>10. Projekt speichern</h2>
+      <ul>
+        <li><strong>Projekt speichern</strong> lädt eine Datei mit der Endung <code>.sticker.json</code> herunter. Darin stehen deine Bilder, Texte und alle Einstellungen.</li>
+        <li><strong>Projekt öffnen</strong> stellt alles wieder her, auch auf einem anderen Gerät. Du kannst die Datei auch ins Fenster ziehen.</li>
+        <li>Beim Schließen des Tabs warnt der Browser, wenn etwas noch nicht gespeichert ist.</li>
+      </ul>
+      <p class="tip">Die Projektdatei enthält deine Originalbilder. Bedenke das, wenn du sie weitergibst.</p>
+    </section>
+
     <section id="handy">
-      <h2>9. Auf dem Handy</h2>
+      <h2>11. Auf dem Handy</h2>
       <p>
         Die Arbeitsfläche steht oben, die Werkzeuge darunter. Mit einem Finger verschiebst du,
         mit zwei Fingern zoomst und drehst du das ausgewählte Objekt.
@@ -189,8 +218,22 @@
       </figure>
     </section>
 
+    <section id="tasten">
+      <h2>12. Maus und Tastatur</h2>
+      <dl>
+        <dt>Mausrad</dt>
+        <dd>Ausgewähltes Objekt größer oder kleiner machen.</dd>
+        <dt>Umschalt und Klick</dt>
+        <dd>Mehrere Objekte auswählen.</dd>
+        <dt>Entf oder Rücktaste</dt>
+        <dd>Auswahl löschen.</dd>
+        <dt>Strg+Z, Strg+Umschalt+Z</dt>
+        <dd>Rückgängig und wiederholen, auf dem Mac mit Cmd. Das gilt für Bilder und Texte auf der Arbeitsfläche, nicht für Einstellungen wie Breite und Rand.</dd>
+      </dl>
+    </section>
+
     <section id="hilfe">
-      <h2>10. Wenn etwas nicht passt</h2>
+      <h2>13. Wenn etwas nicht passt</h2>
       <dl>
         <dt>„Die Kontur zerfällt in … Teile“</dt>
         <dd>„Lücken schließen“ oder den Rand erhöhen. Stören Reste vom Hintergrund, hilft ein engerer Ausschnitt oder mehr „Stärke“.</dd>
@@ -200,6 +243,10 @@
         <dd>Weniger „Stärke“ einstellen oder nur „Hintergrund außen“ entfernen.</dd>
         <dt>„… nur … dpi und wird unscharf“</dt>
         <dd>Das Bild hat zu wenig Pixel für diese Größe. Kleiner drucken oder einen größeren Ausschnitt wählen.</dd>
+        <dt>„Der Sticker passt nicht auf A4“</dt>
+        <dd>Breite verringern.</dd>
+        <dt>„Die Breite ist zu klein für diesen Rand“</dt>
+        <dd>Breite erhöhen oder Rand verringern. Für das Motiv müssen mindestens 5 mm bleiben.</dd>
         <dt>Zwei Marken passen, die anderen nicht</dt>
         <dd>Der Maßstab stimmt nicht. Meist wurde nicht mit 100 % gedruckt.</dd>
       </dl>

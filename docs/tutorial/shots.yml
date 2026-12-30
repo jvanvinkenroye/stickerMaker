@@ -88,3 +88,12 @@
   height: 844
   wait_for: window.stickerEditor
   javascript: import('/tutorial-helper.js').then((m) => m.step('final'))
+
+- output: src/stickermaker/static/tutorial/11-laser.png
+  url: http://127.0.0.1:5099/
+  width: 1280
+  height: 900
+  wait_for: window.stickerEditor
+  javascript: import('/tutorial-helper.js').then((m) => m.step('laser'))
+  selector: "#tutorial-demo"
+  padding: 0
