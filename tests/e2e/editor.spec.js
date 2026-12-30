@@ -281,7 +281,7 @@ test("Mitgelieferte Schriften sind geladen", async ({ page }) => {
 
 const build = (page, options, render) =>
   page.evaluate(async ([o, r]) => {
-    const m = await import("/static/js/sticker.js");
+    const m = await import("/js/sticker.js");
     const t = performance.now();
     const s = m.buildSticker(window.stickerEditor, { bridgeMm: 1.5, radiusMm: 0, fill: "#ffffff", ...o });
     const ms = performance.now() - t;

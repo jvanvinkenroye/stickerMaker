@@ -8,7 +8,7 @@ Schnittdatei, gedacht für den Brother ScanNCut und für Lasercutter. Aufbau und
 **Demo:** <https://jvanvinkenroye.github.io/stickerMaker/> ·
 **Anleitung:** <https://jvanvinkenroye.github.io/stickerMaker/anleitung.html>
 
-![Editor mit einem Pilz-Sticker, Bogentext und Schnittkontur](src/stickermaker/static/tutorial/06-text.png)
+![Editor mit einem Pilz-Sticker, Bogentext und Schnittkontur](site/tutorial/06-text.png)
 
 ## Funktionen
 
@@ -20,19 +20,21 @@ Schnittdatei, gedacht für den Brother ScanNCut und für Lasercutter. Aufbau und
 - Rückgängig, Projektdateien zum Speichern und Weiterarbeiten
 - Läuft am Rechner und auf dem Handy
 
-Die Bilder verlassen den Browser nicht, der Server liefert nur statische Dateien aus.
+Die Bilder verlassen den Browser nicht, die Seite besteht nur aus statischen Dateien.
 
 ## Starten
 
 ```bash
-uv sync
-uv run flask --app stickermaker run          # http://127.0.0.1:5000
+npm start                                    # http://127.0.0.1:5000
 ```
+
+Braucht nur Node ab Version 20, für den Start muss nichts installiert werden. Ein anderer
+Port geht mit `npm start -- 8080`.
 
 ## Bedienung
 
 Ausführlich mit Bildern in der [Anleitung](https://jvanvinkenroye.github.io/stickerMaker/anleitung.html),
-lokal unter `/anleitung`. In Kürze:
+lokal unter `/anleitung.html`. In Kürze:
 
 1. **Bild** wählen, einen **Ausschnitt** festlegen (Rechteck, Ellipse oder Freihand) und
    bei Bedarf freistellen (Hintergrund, Zeichnung auf Papier oder
@@ -55,7 +57,10 @@ Einzeln gibt es den Sticker als transparentes PNG (300 dpi) und die Kontur als S
 **Projekt öffnen** stellt sie wieder her. Rückgängig (Strg+Z) gilt für die Arbeitsfläche,
 nicht für die Regler unter „Sticker“ und „A4-Bogen“.
 
-## Aufbau (`src/stickermaker/static/js/`)
+## Aufbau
+
+`site/` ist die fertige Seite und wird unverändert veröffentlicht, einen Build-Schritt gibt es
+nicht. Die Module liegen in `site/js/`:
 
 | Modul | Aufgabe |
 | --- | --- |
@@ -72,8 +77,7 @@ nicht für die Regler unter „Sticker“ und „A4-Bogen“.
 ## Prüfen
 
 ```bash
-uv run pytest && uv run ruff check && uv run ruff format --check && uv run mypy src tests
-npm test                                     # Geometrie, braucht nur Node
+npm test                                     # Geometrie und Verweise, braucht nur Node
 npm ci && npx playwright install chromium    # einmalig für die nächsten beiden
 npm run lint
 npm run e2e                                  # Bedienung im Browser, startet die App selbst
@@ -81,25 +85,21 @@ npm run e2e                                  # Bedienung im Browser, startet die
 
 ## Screenshots der Anleitung
 
-Nach Änderungen an der Oberfläche mit [shot-scraper](https://shot-scraper.datasette.io/)
-neu erzeugen. `shots.yml` startet dafür `docs/tutorial/serve.py` auf Port 5099:
+Nach Änderungen an der Oberfläche neu erzeugen, braucht dieselbe Einrichtung wie die
+Browser-Tests:
 
 ```bash
-uvx shot-scraper install                     # einmalig
-uvx shot-scraper multi docs/tutorial/shots.yml --retina
+npm run shots                                # alle
+npm run shots -- 06-text                     # nur einzelne
 ```
 
 ## Veröffentlichen
 
 Jeder Push auf `main` läuft durch `.github/workflows/ci.yml`: erst alle Prüfungen, dann
-GitHub Pages. Die statische Fassung lässt sich auch lokal bauen:
-
-```bash
-uv run python -m stickermaker.build dist
-```
+geht `site/` auf GitHub Pages.
 
 ## Lizenz
 
-[MIT](LICENSE). Fabric.js 6.9.1 (`static/vendor/`) steht ebenfalls unter MIT. Die Schriften
-in `static/fonts/` (Arimo, Gelasio, Cousine, Anton, Comic Neue) stehen unter der SIL Open
+[MIT](LICENSE). Fabric.js 6.9.1 (`site/vendor/`) steht ebenfalls unter MIT. Die Schriften
+in `site/fonts/` (Arimo, Gelasio, Cousine, Anton, Comic Neue) stehen unter der SIL Open
 Font License 1.1, die Lizenztexte liegen daneben.

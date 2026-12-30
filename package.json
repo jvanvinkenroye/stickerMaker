@@ -1,10 +1,16 @@
 {
+  "name": "stickermaker",
+  "version": "0.1.0",
+  "description": "Browser-Editor für Print-and-Cut-Sticker mit automatischer Schnittkontur",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node scripts/serve.js",
     "lint": "eslint .",
     "test": "node --test tests/*.test.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "shots": "node docs/tutorial/shots.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

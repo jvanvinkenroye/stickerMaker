@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Anleitung – Sticker-Designer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v8l-4 4H2z' fill='%23c8362d'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/anleitung.css') }}">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/anleitung.css">
 </head>
 <body class="doc">
   <header class="topbar">
     <div class="brand">Sticker-Designer</div>
-    <a class="button primary" href="{{ url_for('index') }}">Zum Editor</a>
+    <a class="button primary" href="./">Zum Editor</a>
   </header>
 
   <main class="tutorial">
@@ -47,7 +47,7 @@
         (Strg+Z) nimmst du Änderungen auf der Arbeitsfläche zurück.
       </p>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/01-uebersicht.png') }}" alt="Leerer Editor mit Werkzeugen, Arbeitsfläche und Vorschau" loading="lazy">
+        <img src="tutorial/01-uebersicht.png" alt="Leerer Editor mit Werkzeugen, Arbeitsfläche und Vorschau" loading="lazy">
       </figure>
     </section>
 
@@ -62,7 +62,7 @@
         Sticker soll aber nur den Pilz zeigen, dafür ist der nächste Schritt da.
       </p>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/02-bild.png') }}" alt="Bild mit Pilz und Kaktus, von einer gemeinsamen Schnittkontur umschlossen" loading="lazy">
+        <img src="tutorial/02-bild.png" alt="Bild mit Pilz und Kaktus, von einer gemeinsamen Schnittkontur umschlossen" loading="lazy">
       </figure>
       <p class="tip">Von selbst wird nichts gespeichert. Wie du deine Gestaltung sicherst, steht unter <a href="#projekt">Projekt speichern</a>.</p>
     </section>
@@ -76,7 +76,7 @@
         <li><strong>Übernehmen</strong>. Der Ausschnitt lässt sich später jederzeit ändern, Größe und gewähltes Freistellen bleiben dabei erhalten.</li>
       </ol>
       <figure class="medium">
-        <img src="{{ url_for('static', filename='tutorial/03-ausschnitt.png') }}" alt="Dialog mit rechteckigem Ausschnitt um den Pilz" loading="lazy">
+        <img src="tutorial/03-ausschnitt.png" alt="Dialog mit rechteckigem Ausschnitt um den Pilz" loading="lazy">
       </figure>
     </section>
 
@@ -100,7 +100,7 @@
       </dl>
       <p>Mit <strong>Stärke</strong> legst du fest, wie viel wegfällt.</p>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/04-freigestellt.png') }}" alt="Freigestellter Pilz mit weißem Rand und Schnittkontur" loading="lazy">
+        <img src="tutorial/04-freigestellt.png" alt="Freigestellter Pilz mit weißem Rand und Schnittkontur" loading="lazy">
       </figure>
     </section>
 
@@ -116,7 +116,7 @@
           </ul>
         </div>
       <figure class="narrow">
-        <img src="{{ url_for('static', filename='tutorial/05-form.png') }}" alt="Einstellungen für Form, Breite, Rand und Randfarbe" loading="lazy">
+        <img src="tutorial/05-form.png" alt="Einstellungen für Form, Breite, Rand und Randfarbe" loading="lazy">
       </figure>
       </div>
       <p class="tip">Hat dein Bild schon einen weißen Stickerrand, stellt das Tool den Rand beim Laden auf 0. Bei Rand 0 laufen die Farben des Motivs beim Drucken 1 mm über die Schnittkante hinaus, damit kein Papier hervorblitzt.</p>
@@ -136,7 +136,7 @@
         in zwei Teile: dann Text näher heranrücken oder <strong>Lücken schließen</strong> erhöhen.
       </p>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/06-text.png') }}" alt="Pilz mit Bogentext Glückspilz, gemeinsam von einer Kontur umschlossen" loading="lazy">
+        <img src="tutorial/06-text.png" alt="Pilz mit Bogentext Glückspilz, gemeinsam von einer Kontur umschlossen" loading="lazy">
       </figure>
     </section>
 
@@ -157,11 +157,11 @@
           <p class="tip">Lade beide Bogendateien direkt nacheinander herunter und ändere dazwischen nichts, sonst passen sie nicht zusammen.</p>
         </div>
       <figure class="narrow">
-        <img src="{{ url_for('static', filename='tutorial/07-download.png') }}" alt="Vorschau, Stickergröße und Download-Knöpfe" loading="lazy">
+        <img src="tutorial/07-download.png" alt="Vorschau, Stickergröße und Download-Knöpfe" loading="lazy">
       </figure>
       </div>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/08-bogen.png') }}" alt="Links der Druckbogen, rechts die Schnittkonturen mit denselben Positionen" loading="lazy">
+        <img src="tutorial/08-bogen.png" alt="Links der Druckbogen, rechts die Schnittkonturen mit denselben Positionen" loading="lazy">
         <figcaption>Links Druckbogen, rechts Schnittkonturen</figcaption>
       </figure>
     </section>
@@ -176,7 +176,7 @@
         <li>Mit einem einzelnen Bogen testen, dann die ganze Auflage schneiden.</li>
       </ol>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/09-passermarken.png') }}" alt="Passermarke oben links, links verschoben und rechts deckungsgleich" loading="lazy">
+        <img src="tutorial/09-passermarken.png" alt="Passermarke oben links, links verschoben und rechts deckungsgleich" loading="lazy">
         <figcaption>Links noch verschoben, rechts richtig ausgerichtet</figcaption>
       </figure>
     </section>
@@ -191,7 +191,7 @@
       </ol>
       <p>Gedruckt werden die Marken immer rot, auch mit dieser Einstellung.</p>
       <figure>
-        <img src="{{ url_for('static', filename='tutorial/11-laser.png') }}" alt="Links der Druckbogen mit roten Passermarken, rechts die Schnittdatei mit roten Schnittlinien und blauen Marken" loading="lazy">
+        <img src="tutorial/11-laser.png" alt="Links der Druckbogen mit roten Passermarken, rechts die Schnittdatei mit roten Schnittlinien und blauen Marken" loading="lazy">
         <figcaption>Links Druckbogen, rechts Schnittdatei für den Laser</figcaption>
       </figure>
       <p class="tip">Prüfe nach dem Öffnen im Laserprogramm, ob die Seite 210 × 297 mm groß ist, und teste zuerst mit einem Bogen.</p>
@@ -214,7 +214,7 @@
         mit zwei Fingern zoomst und drehst du das ausgewählte Objekt.
       </p>
       <figure class="phone">
-        <img src="{{ url_for('static', filename='tutorial/10-handy.png') }}" alt="Editor in der Handy-Ansicht" loading="lazy">
+        <img src="tutorial/10-handy.png" alt="Editor in der Handy-Ansicht" loading="lazy">
       </figure>
     </section>
 
@@ -252,7 +252,7 @@
       </dl>
     </section>
 
-    <p class="back"><a class="button primary" href="{{ url_for('index') }}">Jetzt ausprobieren</a></p>
+    <p class="back"><a class="button primary" href="./">Jetzt ausprobieren</a></p>
   </main>
 </body>
 </html>

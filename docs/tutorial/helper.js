@@ -1,6 +1,6 @@
 // Bringt den Editor fuer jeden Tutorial-Screenshot in einen definierten Zustand.
-// Wird nur von serve.py ausgeliefert, nicht von der App selbst.
-// Jeder Schritt baut auf den vorherigen auf, weil shot-scraper pro Bild neu laedt.
+// Wird nur von shots.js eingespielt, nicht mit der Seite ausgeliefert.
+// Jeder Schritt baut auf den vorherigen auf, weil shots.js pro Bild neu laedt.
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -128,7 +128,7 @@ const options = () => ({
 // kann ein Browser ohne Oberflaeche nicht anzeigen.
 async function sheets(pxPerMm, redCut = false) {
   const [{ buildSticker, renderSticker, ringsPath }, { layoutFor }, sheet] = await Promise.all([
-    import("/static/js/sticker.js"), import("/static/js/export.js"), import("/static/js/sheet.js"),
+    import("/js/sticker.js"), import("/js/export.js"), import("/js/sheet.js"),
   ]);
   const sticker = buildSticker(editor(), options());
   const layout = layoutFor(sticker, { spacing: "tight", marks: true });
