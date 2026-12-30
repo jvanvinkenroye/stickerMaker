@@ -36,7 +36,7 @@ def test_healthz(client: FlaskClient) -> None:
 def test_anleitung_screenshots_exist(client: FlaskClient) -> None:
     html = client.get("/anleitung").text
     images = re.findall(r'src="(/static/tutorial/[^"]+)"', html)
-    assert len(images) == 10
+    assert len(images) == 11
     for src in images:
         assert client.get(src).status_code == 200, src
     for anchor in re.findall(r'href="#([^"]+)"', html):
