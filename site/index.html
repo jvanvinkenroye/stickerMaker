@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sticker-Designer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2h12v8l-4 4H2z' fill='%23c8362d'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">Sticker-Designer</div>
     <span class="hint">Bilder bleiben auf deinem Gerät und werden nicht hochgeladen.</span>
-    <a class="help-link" href="{{ url_for('anleitung') }}" target="_blank" rel="noopener">Anleitung</a>
+    <a class="help-link" href="anleitung.html" target="_blank" rel="noopener">Anleitung</a>
     <button id="undo" class="ghost" type="button" title="Strg+Z" disabled>Rückgängig</button>
     <button id="redo" class="ghost" type="button" title="Strg+Umschalt+Z" disabled>Wiederholen</button>
     <label class="file-button">Projekt öffnen <input id="open-project" class="visually-hidden" type="file" accept=".json,application/json"></label>
@@ -155,7 +155,7 @@
     </div>
   </dialog>
 
-  <script src="{{ url_for('static', filename='vendor/fabric.min.js') }}"></script>
-  <script type="module" src="{{ url_for('static', filename='js/tools.js') }}"></script>
+  <script src="vendor/fabric.min.js"></script>
+  <script type="module" src="js/tools.js"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { offsetContour, ringArea, ringsBounds } from "../src/stickermaker/static/js/contour.js";
-import { cutout, hasWhiteBorder, suggestMode } from "../src/stickermaker/static/js/cutout.js";
-import { A4_MM, SPACINGS, registrationMarks, sheetContent, sheetCutPdf, sheetCutSvg, sheetLayout } from "../src/stickermaker/static/js/sheet.js";
+import { offsetContour, ringArea, ringsBounds } from "../site/js/contour.js";
+import { cutout, hasWhiteBorder, suggestMode } from "../site/js/cutout.js";
+import { A4_MM, SPACINGS, registrationMarks, sheetContent, sheetCutPdf, sheetCutSvg, sheetLayout } from "../site/js/sheet.js";
 
 function maskOf(w, h, inside) {
   const mask = new Uint8Array(w * h);
